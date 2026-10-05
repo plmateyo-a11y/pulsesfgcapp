@@ -22,7 +22,7 @@ function TeamProfile() {
   const t = teams[teamId];
   if (!season || !stats || !t) return <Empty>Team not found.</Empty>;
   const st = stats.teams[teamId];
-  const set = (p: Partial<Team>) => upsert({ ...t, ...p });
+  const set = (p: Record<string, string>) => upsert({ ...t, ...p } as Team);
   const pos = stats.teamStandings.findIndex((x) => x.id === teamId) + 1;
 
   return (
