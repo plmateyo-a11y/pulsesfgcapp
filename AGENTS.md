@@ -8,3 +8,11 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Architecture
+- All app data lives client-side in a persisted zustand store (`src/lib/f1/store.ts`, localStorage) — no backend; JSON import/export is the backup path.
+- Derived stats (standings, statistics, histories) are always computed from raw races/results via `src/lib/f1/compute.ts`, never stored — keeps everything in sync after edits.
+- A result's team is never stored; it is derived from season entries + transfers by round (`teamOf`) so transfers rewrite future results only.
+- Round number = race index + 1; reordering the calendar renumbers automatically.
+- Result graphics are pure SVG (`ResultGraphic.tsx`); export inlines fonts/flags as data URLs and rasterizes via canvas.
+- tsconfig strict index/optional flags are disabled for ergonomic record access.

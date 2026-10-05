@@ -108,7 +108,7 @@ function ResultsEditor({ season, race, round, kind, update }: { season: Season; 
                     <td className="r num font-bold">{pts}</td>
                     <td><input className="cell-input num w-14" type="number" placeholder="auto" value={r.pointsOverride ?? ""} onChange={(e) => setRow(i, { pointsOverride: e.target.value === "" ? null : +e.target.value })} /></td>
                     {!sprint && <td className="c"><input type="radio" name="fl" checked={r.fastestLap} onChange={() => update((x) => x.results.forEach((y, k) => (y.fastestLap = k === i)))} /></td>}
-                    <td><select className={`cell-input ${resultClass(null, r.status)}`} value={r.status} onChange={(e) => setRow(i, { status: e.target.value as Status })}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
+                    <td><select className={`cell-input min-w-16 ${resultClass(null, r.status)}`} value={r.status} onChange={(e) => setRow(i, { status: e.target.value as Status })}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
                     {!sprint && <td><input className="cell-input num w-14" type="number" value={r.lapsLed} onChange={(e) => setRow(i, { lapsLed: +e.target.value || 0 })} /></td>}
                     <td className="r whitespace-nowrap">
                       <button className="btn btn-ghost btn-sm" onClick={() => move(i, i - 1)}><ArrowUp size={12} /></button>
