@@ -1,13 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { toJpeg, toPng } from "html-to-image";
 import { Download, Save, Trash2 } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { useStudio } from "@/lib/f1/store";
 import { PageTitle, Empty } from "@/components/f1/bits";
 import { Flag } from "@/components/f1/bits";
 import { ResultGraphic, type GraphicItem } from "@/components/f1/ResultGraphic";
-import { downloadFile, embeddedFontCss, flagDataUrl, ordinal, uid } from "@/lib/f1/format";
+import { downloadFile, embeddedFontCss, flagDataUrl, svgToDataUrl, ordinal, uid } from "@/lib/f1/format";
 import { DEFAULT_GRAPHIC } from "@/lib/f1/seed";
 import type { GraphicSettings, Status } from "@/lib/f1/types";
 
@@ -95,18 +94,24 @@ function Graphics() {
     const node = svgRef.current;
     if (!node) return;
     const fontEmbedCSS = await embeddedFontCss();
-    if (kind === "svg") {
-      const clone = node.cloneNode(true) as SVGSVGElement;
-      const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
-      style.textContent = fontEmbedCSS;
-      clone.insertBefore(style, clone.firstChild);
-      return downloadFile(`${fname}.svg`, new XMLSerializer().serializeToString(clone), "image/svg+xml");
-    }
-    const wrap = node.parentElement as HTMLElement;
-    const opts = { width: s.width, height: s.height, pixelRatio: 1, style: { transform: "none" }, backgroundColor: s.bg, fontEmbedCSS };
+    const clone = node.cloneNode(true) as SVGSVGElement;
+    const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+    style.textContent = fontEmbedCSS;
+    clone.insertBefore(style, clone.firstChild);
+    const xml = new XMLSerializer().serializeToString(clone);
+    if (kind === "svg") return downloadFile(`${fname}.svg`, xml, "image/svg+xml");
     try {
-      const url = kind === "png" ? await toPng(wrap, opts) : await toJpeg(wrap, { ...opts, quality: 0.95 });
-      const a = document.createElement("a"); a.href = url; a.download = `${fname}.${kind}`; a.click();
+      const img = new Image();
+      img.src = svgToDataUrl(xml);
+      await img.decode();
+      await new Promise((r) => setTimeout(r, 150));
+      const canvas = document.createElement("canvas");
+      canvas.width = s.width; canvas.height = s.height;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = s.bg; ctx.fillRect(0, 0, s.width, s.height);
+      ctx.drawImage(img, 0, 0, s.width, s.height);
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, kind === "png" ? "image/png" : "image/jpeg", 0.95));
+      if (blob) downloadFile(`${fname}.${kind}`, blob);
     } catch (e) { console.error(e); alert("Export failed — try SVG instead."); }
   };
 

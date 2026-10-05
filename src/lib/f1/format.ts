@@ -17,9 +17,12 @@ export function flagDataUrl(code: string): Promise<string> {
   const url = flagUrl(code);
   if (!url) return Promise.resolve("");
   if (!flagCache.has(url))
-    flagCache.set(url, fetch(url).then((r) => r.text()).then(addViewBox).then((t) => `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(t)))}`).catch(() => ""));
+    flagCache.set(url, fetch(url).then((r) => r.text()).then(addViewBox).then(svgToDataUrl).catch(() => (code.toUpperCase() === "EU" ? svgToDataUrl(EU_FLAG) : "")));
   return flagCache.get(url)!;
 }
+
+const EU_FLAG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 810 540"><rect width="810" height="540" fill="#039"/>${Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI) / 6; return `<circle cx="${405 + 180 * Math.sin(a)}" cy="${270 - 180 * Math.cos(a)}" r="22" fill="#fc0"/>`; }).join("")}</svg>`;
+export const svgToDataUrl = (t: string) => `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(t)))}`;
 
 function addViewBox(svg: string): string {
   if (/viewBox=/.test(svg.slice(0, 400))) return svg;
