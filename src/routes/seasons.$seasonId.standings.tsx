@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { DriverLink, PageTitle, TeamLink, ResultCell, Empty } from "@/components/f1/bits";
+import { Flag } from "@/components/f1/bits";
 import { flag } from "@/lib/f1/format";
 
 export const Route = createFileRoute("/seasons/$seasonId/standings")({
@@ -43,7 +44,7 @@ function Standings() {
         <section>
           <h2 className="eyebrow mb-2">Race-by-race matrix</h2>
           <div className="panel overflow-x-auto"><table className="data-table text-xs">
-            <thead><tr><th>Driver</th>{season.races.map((r) => <th key={r.id} className="c" title={r.name}>{flag(r.country)}</th>)}<th className="r">Pts</th></tr></thead>
+            <thead><tr><th>Driver</th>{season.races.map((r) => <th key={r.id} className="c" title={r.name}><Flag code={r.country} /></th>)}<th className="r">Pts</th></tr></thead>
             <tbody>{stats.driverStandings.map((d) => (
               <tr key={d.id}><td><DriverLink seasonId={seasonId} driverId={d.id} /></td>
                 {season.races.map((r) => { const h = d.history.find((x) => x.raceId === r.id); return <td key={r.id} className="c">{h ? <ResultCell pos={h.pos} status={h.status} points={h.points} /> : ""}</td>; })}

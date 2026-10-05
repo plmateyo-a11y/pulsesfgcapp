@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useStudio } from "@/lib/f1/store";
-import { flag, resultClass, resultLabel } from "@/lib/f1/format";
+import { flagUrl, resultClass, resultLabel } from "@/lib/f1/format";
 import type { Status } from "@/lib/f1/types";
 
 export function TeamTag({ teamId }: { teamId: string | null | undefined }) {
@@ -18,7 +18,7 @@ export function DriverLink({ seasonId, driverId }: { seasonId: string; driverId:
   const d = useStudio((s) => s.drivers[driverId]);
   return (
     <Link to="/seasons/$seasonId/drivers/$driverId" params={{ seasonId, driverId }} className="hover:text-primary">
-      <span className="mr-1">{flag(d?.nationality ?? "")}</span>
+      <Flag code={d?.nationality ?? ""} className="mr-1.5" />
       {d?.name ?? driverId}
     </Link>
   );
@@ -48,4 +48,10 @@ export function PageTitle({ children, actions }: { children: React.ReactNode; ac
 
 export function Empty({ children }: { children: React.ReactNode }) {
   return <div className="panel p-6 text-sm text-muted-foreground">{children}</div>;
+}
+
+export function Flag({ code, className = "" }: { code: string; className?: string }) {
+  const url = flagUrl(code);
+  if (!url) return <span className={`inline-block w-[18px] ${className}`} />;
+  return <img src={url} alt={code} className={`inline-block h-3 w-[18px] rounded-[1px] object-cover align-[-1px] ${className}`} loading="lazy" />;
 }

@@ -6,6 +6,21 @@ export function flag(code: string): string {
   return String.fromCodePoint(...[...c].map((ch) => 0x1f1e6 + ch.charCodeAt(0) - 65));
 }
 
+export function flagUrl(code: string): string | null {
+  const c = (code || "").toLowerCase();
+  return /^[a-z]{2}$/.test(c) ? `https://flagcdn.com/${c}.svg` : null;
+}
+
+const flagCache = new Map<string, Promise<string>>();
+/** Fetch a flag as a data URL so it can be embedded in exported graphics. */
+export function flagDataUrl(code: string): Promise<string> {
+  const url = flagUrl(code);
+  if (!url) return Promise.resolve("");
+  if (!flagCache.has(url))
+    flagCache.set(url, fetch(url).then((r) => r.text()).then((t) => `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(t)))}`).catch(() => ""));
+  return flagCache.get(url)!;
+}
+
 export function ordinal(n: number): string {
   const s = ["th", "st", "nd", "rd"];
   const v = n % 100;

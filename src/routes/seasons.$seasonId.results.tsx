@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { DriverLink, PageTitle, Empty, TeamTag } from "@/components/f1/bits";
+import { Flag } from "@/components/f1/bits";
 import { flag, pad2 } from "@/lib/f1/format";
 import { isRaceDone, teamOf } from "@/lib/f1/compute";
 
@@ -27,7 +28,7 @@ function Results() {
               return (
                 <tr key={r.id}>
                   <td className="num text-muted-foreground">{pad2(i + 1)}</td>
-                  <td>{flag(r.country)} {r.name}</td>
+                  <td><Flag code={r.country} /> {r.name}</td>
                   <td className="text-gold">{isRaceDone(r) && w ? <DriverLink seasonId={seasonId} driverId={w.driverId} /> : "—"}</td>
                   <td>{isRaceDone(r) && w ? <TeamTag teamId={teamOf(season, w.driverId, i + 1)} /> : ""}</td>
                   <td>{pole ? <DriverLink seasonId={seasonId} driverId={pole.driverId} /> : "—"}</td>

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { DriverLink, TeamLink, Empty } from "@/components/f1/bits";
+import { Flag } from "@/components/f1/bits";
 import { flag, pad2 } from "@/lib/f1/format";
 import { isRaceDone } from "@/lib/f1/compute";
 
@@ -45,7 +46,7 @@ function Overview() {
               <div className="eyebrow">{label as string}</div>
               {r && typeof r !== "string" ? (
                 <Link to="/seasons/$seasonId/races/$raceId" params={{ seasonId, raceId: r.id }} className="mt-1 block hover:text-primary">
-                  <span className="num mr-2 text-muted-foreground">R{pad2(season.races.indexOf(r) + 1)}</span>{flag(r.country)} {r.name}
+                  <span className="num mr-2 text-muted-foreground">R{pad2(season.races.indexOf(r) + 1)}</span><Flag code={r.country} /> {r.name}
                 </Link>
               ) : <div className="mt-1 text-muted-foreground">—</div>}
             </div>

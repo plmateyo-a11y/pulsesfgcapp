@@ -5,6 +5,7 @@ import { Download, Save, Trash2 } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { useStudio } from "@/lib/f1/store";
 import { PageTitle, Empty } from "@/components/f1/bits";
+import { Flag } from "@/components/f1/bits";
 import { ResultGraphic, type GraphicItem } from "@/components/f1/ResultGraphic";
 import { downloadFile, flag, ordinal, uid } from "@/lib/f1/format";
 import { DEFAULT_GRAPHIC } from "@/lib/f1/seed";
@@ -152,7 +153,7 @@ function Graphics() {
           <Group label={`Races (${items.length})`}>
             <div className="flex gap-1"><button className="btn btn-sm" onClick={() => setExcluded(new Set())}>All</button><button className="btn btn-sm" onClick={() => setExcluded(new Set(season.races.map((r) => r.id)))}>None</button></div>
             <div className="grid max-h-48 grid-cols-2 gap-x-2 overflow-auto">
-              {season.races.map((r) => <label key={r.id} className="flex items-center gap-1 text-xs"><input type="checkbox" checked={!excluded.has(r.id)} onChange={() => setExcluded((x) => { const n = new Set(x); n.has(r.id) ? n.delete(r.id) : n.add(r.id); return n; })} />{flag(r.country)} {r.name.replace(" Grand Prix", "")}</label>)}
+              {season.races.map((r) => <label key={r.id} className="flex items-center gap-1 text-xs"><input type="checkbox" checked={!excluded.has(r.id)} onChange={() => setExcluded((x) => { const n = new Set(x); n.has(r.id) ? n.delete(r.id) : n.add(r.id); return n; })} /><Flag code={r.country} /> {r.name.replace(" Grand Prix", "")}</label>)}
             </div>
           </Group>
         </aside>

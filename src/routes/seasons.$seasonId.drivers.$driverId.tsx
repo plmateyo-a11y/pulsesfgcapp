@@ -4,6 +4,7 @@ import { ChevronLeft, Check } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { useStudio } from "@/lib/f1/store";
 import { ResultCell, TeamTag, Empty } from "@/components/f1/bits";
+import { Flag } from "@/components/f1/bits";
 import { flag, fmt1, pad2, pct } from "@/lib/f1/format";
 import { driverCareer } from "@/lib/f1/career";
 import type { Driver } from "@/lib/f1/types";
@@ -32,7 +33,7 @@ function DriverProfile() {
       <div className="flex flex-wrap items-end gap-6 border-b pb-5">
         <div className="font-display text-7xl font-black leading-none text-muted-foreground">{d.number}</div>
         <div>
-          <div className="text-3xl">{flag(d.nationality)}</div>
+          <div className="text-3xl"><Flag code={d.nationality} /></div>
           <input className="cell-input font-display text-4xl font-bold uppercase" value={d.name} onChange={(e) => set({ name: e.target.value })} />
         </div>
         <div className="ml-auto grid grid-cols-4 gap-6 text-right">
@@ -83,7 +84,7 @@ function DriverProfile() {
                   <tbody>{st.history.map((h) => (
                     <tr key={h.raceId}>
                       <td className="num text-muted-foreground">{pad2(h.round)}</td>
-                      <td><Link to="/seasons/$seasonId/races/$raceId" params={{ seasonId, raceId: h.raceId }} className="hover:text-primary">{flag(h.country)} {h.name.replace(" Grand Prix", "")}</Link></td>
+                      <td><Link to="/seasons/$seasonId/races/$raceId" params={{ seasonId, raceId: h.raceId }} className="hover:text-primary"><Flag code={h.country} /> {h.name.replace(" Grand Prix", "")}</Link></td>
                       <td><TeamTag teamId={h.teamId} /></td>
                       <td className="num">{h.quali ? `P${h.quali}` : "—"}</td>
                       <td className="num">{h.grid ? `P${h.grid}` : "—"}</td>

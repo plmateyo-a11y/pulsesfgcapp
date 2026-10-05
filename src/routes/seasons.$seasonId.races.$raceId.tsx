@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ChevronLeft, GripVertical, Trash2, Users } from "lu
 import { useSeasonData } from "@/lib/f1/hooks";
 import { useStudio } from "@/lib/f1/store";
 import { PageTitle, TeamTag, Empty } from "@/components/f1/bits";
+import { Flag } from "@/components/f1/bits";
 import { flag, pad2, resultClass } from "@/lib/f1/format";
 import { gridFromQuali, lineup, resultPoints, syncGrid, teamOf } from "@/lib/f1/compute";
 import { STATUSES, type Race, type Result, type Season, type Status } from "@/lib/f1/types";
@@ -26,7 +27,7 @@ function RacePage() {
     <div>
       <Link to="/seasons/$seasonId/calendar" params={{ seasonId }} className="mb-2 inline-flex items-center text-xs text-muted-foreground hover:text-foreground"><ChevronLeft size={14} /> Calendar</Link>
       <PageTitle>
-        <span className="num mr-3 text-muted-foreground">R{pad2(round)}</span>{flag(race.country)} {race.name}
+        <span className="num mr-3 text-muted-foreground">R{pad2(round)}</span><Flag code={race.country} /> {race.name}
         <span className="ml-3 text-sm font-normal normal-case text-muted-foreground">{race.circuit} {race.date && `· ${race.date}`}</span>
       </PageTitle>
       <div className="mb-3 flex gap-1 border-b">
@@ -143,7 +144,7 @@ function QualiEditor({ season, race, round, update }: { season: Season; race: Ra
             <tbody>{race.quali.map((q, i) => (
               <tr key={q.driverId}>
                 <td className={`num font-bold ${i === 0 ? "res-win" : ""}`}>{i + 1}</td>
-                <td>{flag(drivers[q.driverId]?.nationality ?? "")} {drivers[q.driverId]?.name}</td>
+                <td><Flag code={drivers[q.driverId]?.nationality ?? ""} /> {drivers[q.driverId]?.name}</td>
                 <td><TeamTag teamId={teamOf(season, q.driverId, round)} /></td>
                 {(["q1", "q2", "q3"] as const).map((k) => <td key={k}><input className="cell-input num w-24" placeholder="1:29.708" value={q[k]} onChange={(e) => set(i, { [k]: e.target.value })} /></td>)}
                 <td><input className="cell-input num w-14" type="number" value={q.penalty} onChange={(e) => set(i, { penalty: +e.target.value || 0 })} /></td>

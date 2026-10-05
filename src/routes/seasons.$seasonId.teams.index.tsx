@@ -4,6 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { useStudio } from "@/lib/f1/store";
 import { PageTitle, DriverLink, Empty } from "@/components/f1/bits";
+import { Flag } from "@/components/f1/bits";
 import { flag, uid } from "@/lib/f1/format";
 import { lineup, seasonTeamIds } from "@/lib/f1/compute";
 
@@ -59,7 +60,7 @@ function Teams() {
               const st = stats.teams[id];
               return (
                 <tr key={id}>
-                  <td><Link to="/seasons/$seasonId/teams/$teamId" params={{ seasonId, teamId: id }} className="hover:text-primary"><span className="team-bar mr-2" style={{ background: t?.color }} />{flag(t?.nationality ?? "")} {t?.constructor}</Link></td>
+                  <td><Link to="/seasons/$seasonId/teams/$teamId" params={{ seasonId, teamId: id }} className="hover:text-primary"><span className="team-bar mr-2" style={{ background: t?.color }} /><Flag code={t?.nationality ?? ""} /> {t?.constructor}</Link></td>
                   <td className="text-muted-foreground">{t?.engine}</td>
                   <td className="space-x-3">{current.filter((c) => c.teamId === id).map((c) => <DriverLink key={c.driverId} seasonId={seasonId} driverId={c.driverId} />)}</td>
                   <td className="r num">{st?.wins ?? 0}</td><td className="r num">{st?.podiums ?? 0}</td><td className="r num font-bold">{st?.points ?? 0}</td>

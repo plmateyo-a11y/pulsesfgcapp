@@ -4,6 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { useStudio } from "@/lib/f1/store";
 import { PageTitle, TeamTag, Empty } from "@/components/f1/bits";
+import { Flag } from "@/components/f1/bits";
 import { flag, uid } from "@/lib/f1/format";
 import { seasonTeamIds, teamOf } from "@/lib/f1/compute";
 
@@ -62,7 +63,7 @@ function Drivers() {
               return (
                 <tr key={e.driverId}>
                   <td className="num">{e.number ?? d?.number}</td>
-                  <td><Link to="/seasons/$seasonId/drivers/$driverId" params={{ seasonId, driverId: e.driverId }} className="hover:text-primary">{flag(d?.nationality ?? "")} {d?.name}</Link></td>
+                  <td><Link to="/seasons/$seasonId/drivers/$driverId" params={{ seasonId, driverId: e.driverId }} className="hover:text-primary"><Flag code={d?.nationality ?? ""} /> {d?.name}</Link></td>
                   <td className="num text-muted-foreground">{d?.code}</td>
                   <td><select className="cell-input" value={e.teamId ?? ""} onChange={(ev) => update((s) => (s.entries[i].teamId = ev.target.value || null))}>
                     <option value="">—</option>{tIds.map((t) => <option key={t} value={t}>{teams[t]?.constructor}</option>)}</select></td>

@@ -4,6 +4,7 @@ import { ChevronLeft } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { useStudio } from "@/lib/f1/store";
 import { DriverLink, ResultCell, Empty } from "@/components/f1/bits";
+import { Flag } from "@/components/f1/bits";
 import { flag, fmt1, pad2 } from "@/lib/f1/format";
 import { teamCareer } from "@/lib/f1/career";
 import type { Team } from "@/lib/f1/types";
@@ -31,7 +32,7 @@ function TeamProfile() {
       <div className="flex flex-wrap items-end gap-6 border-b pb-5">
         <span className="h-16 w-2" style={{ background: t.color }} />
         <div>
-          <div className="text-sm text-muted-foreground">{flag(t.nationality)} {t.name}</div>
+          <div className="text-sm text-muted-foreground"><Flag code={t.nationality} /> {t.name}</div>
           <input className="cell-input font-display text-4xl font-bold uppercase" value={t.constructor} onChange={(e) => set({ constructor: e.target.value })} />
         </div>
         <div className="ml-auto grid grid-cols-4 gap-6 text-right">
@@ -75,7 +76,7 @@ function TeamProfile() {
             {!st?.perRace.length ? <Empty>No results yet.</Empty> : <div className="panel overflow-x-auto"><table className="data-table">
               <thead><tr><th>Rd</th><th>Grand Prix</th><th>Best</th><th className="r">Pts</th></tr></thead>
               <tbody>{st.perRace.map((p) => { const i = season.races.findIndex((r) => r.id === p.raceId); const r = season.races[i]; return (
-                <tr key={p.raceId}><td className="num text-muted-foreground">{pad2(i + 1)}</td><td>{flag(r.country)} {r.name}</td><td><ResultCell pos={p.best} status={p.status} points={p.points} /></td><td className="r num">{p.points}</td></tr>); })}</tbody>
+                <tr key={p.raceId}><td className="num text-muted-foreground">{pad2(i + 1)}</td><td><Flag code={r.country} /> {r.name}</td><td><ResultCell pos={p.best} status={p.status} points={p.points} /></td><td className="r num">{p.points}</td></tr>); })}</tbody>
             </table></div>}
           </div>
         </div>
