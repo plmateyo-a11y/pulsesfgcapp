@@ -7,7 +7,7 @@ import { useStudio } from "@/lib/f1/store";
 import { PageTitle, Empty } from "@/components/f1/bits";
 import { Flag } from "@/components/f1/bits";
 import { ResultGraphic, type GraphicItem } from "@/components/f1/ResultGraphic";
-import { downloadFile, flag, ordinal, uid } from "@/lib/f1/format";
+import { downloadFile, flagDataUrl, ordinal, uid } from "@/lib/f1/format";
 import { DEFAULT_GRAPHIC } from "@/lib/f1/seed";
 import type { GraphicSettings, Status } from "@/lib/f1/types";
 
@@ -41,6 +41,12 @@ function Graphics() {
   const svgRef = useRef<SVGSVGElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.4);
+  const [flags, setFlags] = useState<Record<string, string>>({});
+  const countryKey = season?.races.map((r) => r.country).join(",") ?? "";
+  useEffect(() => {
+    const codes = [...new Set(countryKey.split(",").filter(Boolean))];
+    Promise.all(codes.map(async (c) => [c, await flagDataUrl(c)] as const)).then((e) => setFlags(Object.fromEntries(e)));
+  }, [countryKey]);
 
   useEffect(() => {
     if (!stats) return;
@@ -63,18 +69,18 @@ function Graphics() {
       const d = stats.drivers[target];
       if (!d) return [];
       return d.history.filter((h) => h.status && races.some((r) => r.id === h.raceId))
-        .map((h) => ({ key: h.raceId, flag: flag(h.country), label: labelOf(h.pos, h.status), tone: toneOf(h.pos, h.status) }));
+        .map((h) => ({ key: h.raceId, flag: flags[h.country] ?? "", label: labelOf(h.pos, h.status), tone: toneOf(h.pos, h.status) }));
     }
     if (mode === "team") {
       const t = stats.teams[target];
       if (!t) return [];
       return t.perRace.filter((p) => races.some((r) => r.id === p.raceId)).map((p) => {
         const r = season.races.find((x) => x.id === p.raceId)!;
-        return { key: p.raceId, flag: flag(r.country), label: labelOf(p.best, p.status), tone: toneOf(p.best, p.status) };
+        return { key: p.raceId, flag: flags[r.country] ?? "", label: labelOf(p.best, p.status), tone: toneOf(p.best, p.status) };
       });
     }
-    return races.map((r) => ({ key: r.id, flag: flag(r.country), label: (drivers[r.results[0].driverId]?.name.split(" ").pop() ?? "?").toUpperCase(), tone: "gold" as const }));
-  }, [season, stats, mode, target, excluded, drivers]);
+    return races.map((r) => ({ key: r.id, flag: flags[r.country] ?? "", label: (drivers[r.results[0].driverId]?.name.split(" ").pop() ?? "?").toUpperCase(), tone: "gold" as const }));
+  }, [season, stats, mode, target, excluded, drivers, flags]);
 
   if (!season || !stats) return null;
   const autoTitle = mode === "driver" ? drivers[target]?.name ?? "" : mode === "team" ? teams[target]?.constructor ?? "" : "Race winners";

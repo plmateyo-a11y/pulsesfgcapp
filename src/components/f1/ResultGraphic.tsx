@@ -59,7 +59,11 @@ export const ResultGraphic = forwardRef<SVGSVGElement, Props>(function ResultGra
         const y = headerBottom + r * rowH + rowH * 0.72;
         return (
           <g key={it.key}>
-            <text x={x} y={y} fontSize={rowH * 0.62}>{it.flag}</text>
+            {it.flag ? (
+              <image href={it.flag} x={x} y={y - rowH * 0.5} width={rowH * 0.78} height={rowH * 0.52} preserveAspectRatio="xMidYMid slice" />
+            ) : (
+              <rect x={x} y={y - rowH * 0.5} width={rowH * 0.78} height={rowH * 0.52} fill={s.shape} />
+            )}
             <text x={x + rowH * 1.05} y={y} fontFamily={font} fontWeight={900} fontSize={rowH * 0.7} fill={tone[it.tone]} letterSpacing={rowH * 0.01}>{it.label}</text>
           </g>
         );
