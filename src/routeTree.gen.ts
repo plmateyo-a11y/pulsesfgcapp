@@ -14,6 +14,7 @@ import { Route as SeasonsSeasonIdRouteImport } from './routes/seasons.$seasonId'
 import { Route as SeasonsSeasonIdIndexRouteImport } from './routes/seasons.$seasonId.index'
 import { Route as SeasonsSeasonIdCalendarRouteImport } from './routes/seasons.$seasonId.calendar'
 import { Route as SeasonsSeasonIdResultsRouteImport } from './routes/seasons.$seasonId.results'
+import { Route as SeasonsSeasonIdRacesRaceIdRouteImport } from './routes/seasons.$seasonId.races.$raceId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +41,12 @@ const SeasonsSeasonIdResultsRoute = SeasonsSeasonIdResultsRouteImport.update({
   path: '/results',
   getParentRoute: () => SeasonsSeasonIdRoute,
 } as any)
+const SeasonsSeasonIdRacesRaceIdRoute =
+  SeasonsSeasonIdRacesRaceIdRouteImport.update({
+    id: '/races/$raceId',
+    path: '/races/$raceId',
+    getParentRoute: () => SeasonsSeasonIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,12 +54,14 @@ export interface FileRoutesByFullPath {
   '/seasons/$seasonId/calendar': typeof SeasonsSeasonIdCalendarRoute
   '/seasons/$seasonId/results': typeof SeasonsSeasonIdResultsRoute
   '/seasons/$seasonId/': typeof SeasonsSeasonIdIndexRoute
+  '/seasons/$seasonId/races/$raceId': typeof SeasonsSeasonIdRacesRaceIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/seasons/$seasonId/calendar': typeof SeasonsSeasonIdCalendarRoute
   '/seasons/$seasonId/results': typeof SeasonsSeasonIdResultsRoute
   '/seasons/$seasonId': typeof SeasonsSeasonIdIndexRoute
+  '/seasons/$seasonId/races/$raceId': typeof SeasonsSeasonIdRacesRaceIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -61,6 +70,7 @@ export interface FileRoutesById {
   '/seasons/$seasonId/calendar': typeof SeasonsSeasonIdCalendarRoute
   '/seasons/$seasonId/results': typeof SeasonsSeasonIdResultsRoute
   '/seasons/$seasonId/': typeof SeasonsSeasonIdIndexRoute
+  '/seasons/$seasonId/races/$raceId': typeof SeasonsSeasonIdRacesRaceIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -70,12 +80,14 @@ export interface FileRouteTypes {
     | '/seasons/$seasonId/calendar'
     | '/seasons/$seasonId/results'
     | '/seasons/$seasonId/'
+    | '/seasons/$seasonId/races/$raceId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/seasons/$seasonId/calendar'
     | '/seasons/$seasonId/results'
     | '/seasons/$seasonId'
+    | '/seasons/$seasonId/races/$raceId'
   id:
     | '__root__'
     | '/'
@@ -83,6 +95,7 @@ export interface FileRouteTypes {
     | '/seasons/$seasonId/calendar'
     | '/seasons/$seasonId/results'
     | '/seasons/$seasonId/'
+    | '/seasons/$seasonId/races/$raceId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -127,6 +140,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SeasonsSeasonIdResultsRouteImport
       parentRoute: typeof SeasonsSeasonIdRoute
     }
+    '/seasons/$seasonId/races/$raceId': {
+      id: '/seasons/$seasonId/races/$raceId'
+      path: '/races/$raceId'
+      fullPath: '/seasons/$seasonId/races/$raceId'
+      preLoaderRoute: typeof SeasonsSeasonIdRacesRaceIdRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
   }
 }
 
@@ -134,12 +154,14 @@ interface SeasonsSeasonIdRouteChildren {
   SeasonsSeasonIdCalendarRoute: typeof SeasonsSeasonIdCalendarRoute
   SeasonsSeasonIdResultsRoute: typeof SeasonsSeasonIdResultsRoute
   SeasonsSeasonIdIndexRoute: typeof SeasonsSeasonIdIndexRoute
+  SeasonsSeasonIdRacesRaceIdRoute: typeof SeasonsSeasonIdRacesRaceIdRoute
 }
 
 const SeasonsSeasonIdRouteChildren: SeasonsSeasonIdRouteChildren = {
   SeasonsSeasonIdCalendarRoute: SeasonsSeasonIdCalendarRoute,
   SeasonsSeasonIdResultsRoute: SeasonsSeasonIdResultsRoute,
   SeasonsSeasonIdIndexRoute: SeasonsSeasonIdIndexRoute,
+  SeasonsSeasonIdRacesRaceIdRoute: SeasonsSeasonIdRacesRaceIdRoute,
 }
 
 const SeasonsSeasonIdRouteWithChildren = SeasonsSeasonIdRoute._addFileChildren(
