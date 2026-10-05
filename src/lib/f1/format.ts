@@ -17,8 +17,32 @@ export function flagDataUrl(code: string): Promise<string> {
   const url = flagUrl(code);
   if (!url) return Promise.resolve("");
   if (!flagCache.has(url))
-    flagCache.set(url, fetch(url).then((r) => r.text()).then((t) => `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(t)))}`).catch(() => ""));
+    flagCache.set(url, fetch(url).then((r) => r.text()).then(addViewBox).then((t) => `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(t)))}`).catch(() => ""));
   return flagCache.get(url)!;
+}
+
+function addViewBox(svg: string): string {
+  if (/viewBox=/.test(svg.slice(0, 400))) return svg;
+  const m = svg.match(/<svg[^>]*width="(\d+)"[^>]*height="(\d+)"/);
+  return m ? svg.replace("<svg", `<svg viewBox="0 0 ${m[1]} ${m[2]}"`) : svg;
+}
+
+let fontCss: Promise<string> | null = null;
+/** Google Fonts CSS with font files inlined as data URLs, for embedding in exported graphics. */
+export function embeddedFontCss(): Promise<string> {
+  fontCss ??= (async () => {
+    const href = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].find((l) => l.href.includes("fonts.googleapis.com"))?.href;
+    if (!href) return "";
+    let css = await (await fetch(href)).text();
+    const urls = [...new Set([...css.matchAll(/url\((https:[^)]+)\)/g)].map((m) => m[1]))];
+    await Promise.all(urls.map(async (u) => {
+      const blob = await (await fetch(u)).blob();
+      const data = await new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(r.result as string); r.readAsDataURL(blob); });
+      css = css.split(u).join(data);
+    }));
+    return css;
+  })().catch(() => "");
+  return fontCss;
 }
 
 export function ordinal(n: number): string {

@@ -7,7 +7,7 @@ import { useStudio } from "@/lib/f1/store";
 import { PageTitle, Empty } from "@/components/f1/bits";
 import { Flag } from "@/components/f1/bits";
 import { ResultGraphic, type GraphicItem } from "@/components/f1/ResultGraphic";
-import { downloadFile, flagDataUrl, ordinal, uid } from "@/lib/f1/format";
+import { downloadFile, embeddedFontCss, flagDataUrl, ordinal, uid } from "@/lib/f1/format";
 import { DEFAULT_GRAPHIC } from "@/lib/f1/seed";
 import type { GraphicSettings, Status } from "@/lib/f1/types";
 
@@ -94,9 +94,16 @@ function Graphics() {
   const exportImg = async (kind: "png" | "jpg" | "svg") => {
     const node = svgRef.current;
     if (!node) return;
-    if (kind === "svg") return downloadFile(`${fname}.svg`, new XMLSerializer().serializeToString(node), "image/svg+xml");
+    const fontEmbedCSS = await embeddedFontCss();
+    if (kind === "svg") {
+      const clone = node.cloneNode(true) as SVGSVGElement;
+      const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+      style.textContent = fontEmbedCSS;
+      clone.insertBefore(style, clone.firstChild);
+      return downloadFile(`${fname}.svg`, new XMLSerializer().serializeToString(clone), "image/svg+xml");
+    }
     const wrap = node.parentElement as HTMLElement;
-    const opts = { width: s.width, height: s.height, pixelRatio: 1, style: { transform: "none" }, backgroundColor: s.bg };
+    const opts = { width: s.width, height: s.height, pixelRatio: 1, style: { transform: "none" }, backgroundColor: s.bg, fontEmbedCSS };
     try {
       const url = kind === "png" ? await toPng(wrap, opts) : await toJpeg(wrap, { ...opts, quality: 0.95 });
       const a = document.createElement("a"); a.href = url; a.download = `${fname}.${kind}`; a.click();
