@@ -6,3 +6,6 @@
 - [x] Standings, statistics, CSV/JSON export
 - [x] Graphic generator from real data, templates, PNG/JPG/SVG export
 - [x] Verified the 10-point checklist end-to-end
+- [ ] Add the official 2026 calendar and grid as a reusable season template
+- [ ] Support licensed official F1 fonts in graphic previews and exports
+- [ ] Verify template creation and graphic export
