@@ -10,33 +10,212 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SeasonsSeasonIdRouteImport } from './routes/seasons.$seasonId'
+import { Route as SeasonsSeasonIdIndexRouteImport } from './routes/seasons.$seasonId.index'
+import { Route as SeasonsSeasonIdCalendarRouteImport } from './routes/seasons.$seasonId.calendar'
+import { Route as SeasonsSeasonIdGraphicsRouteImport } from './routes/seasons.$seasonId.graphics'
+import { Route as SeasonsSeasonIdResultsRouteImport } from './routes/seasons.$seasonId.results'
+import { Route as SeasonsSeasonIdSettingsRouteImport } from './routes/seasons.$seasonId.settings'
+import { Route as SeasonsSeasonIdStandingsRouteImport } from './routes/seasons.$seasonId.standings'
+import { Route as SeasonsSeasonIdStatisticsRouteImport } from './routes/seasons.$seasonId.statistics'
+import { Route as SeasonsSeasonIdTransfersRouteImport } from './routes/seasons.$seasonId.transfers'
+import { Route as SeasonsSeasonIdDriversIndexRouteImport } from './routes/seasons.$seasonId.drivers.index'
+import { Route as SeasonsSeasonIdDriversDriverIdRouteImport } from './routes/seasons.$seasonId.drivers.$driverId'
+import { Route as SeasonsSeasonIdRacesRaceIdRouteImport } from './routes/seasons.$seasonId.races.$raceId'
+import { Route as SeasonsSeasonIdTeamsIndexRouteImport } from './routes/seasons.$seasonId.teams.index'
+import { Route as SeasonsSeasonIdTeamsTeamIdRouteImport } from './routes/seasons.$seasonId.teams.$teamId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SeasonsSeasonIdRoute = SeasonsSeasonIdRouteImport.update({
+  id: '/seasons/$seasonId',
+  path: '/seasons/$seasonId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SeasonsSeasonIdIndexRoute = SeasonsSeasonIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SeasonsSeasonIdRoute,
+} as any)
+const SeasonsSeasonIdCalendarRoute = SeasonsSeasonIdCalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => SeasonsSeasonIdRoute,
+} as any)
+const SeasonsSeasonIdGraphicsRoute = SeasonsSeasonIdGraphicsRouteImport.update({
+  id: '/graphics',
+  path: '/graphics',
+  getParentRoute: () => SeasonsSeasonIdRoute,
+} as any)
+const SeasonsSeasonIdResultsRoute = SeasonsSeasonIdResultsRouteImport.update({
+  id: '/results',
+  path: '/results',
+  getParentRoute: () => SeasonsSeasonIdRoute,
+} as any)
+const SeasonsSeasonIdSettingsRoute = SeasonsSeasonIdSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => SeasonsSeasonIdRoute,
+} as any)
+const SeasonsSeasonIdStandingsRoute =
+  SeasonsSeasonIdStandingsRouteImport.update({
+    id: '/standings',
+    path: '/standings',
+    getParentRoute: () => SeasonsSeasonIdRoute,
+  } as any)
+const SeasonsSeasonIdStatisticsRoute =
+  SeasonsSeasonIdStatisticsRouteImport.update({
+    id: '/statistics',
+    path: '/statistics',
+    getParentRoute: () => SeasonsSeasonIdRoute,
+  } as any)
+const SeasonsSeasonIdTransfersRoute =
+  SeasonsSeasonIdTransfersRouteImport.update({
+    id: '/transfers',
+    path: '/transfers',
+    getParentRoute: () => SeasonsSeasonIdRoute,
+  } as any)
+const SeasonsSeasonIdDriversIndexRoute =
+  SeasonsSeasonIdDriversIndexRouteImport.update({
+    id: '/drivers/',
+    path: '/drivers/',
+    getParentRoute: () => SeasonsSeasonIdRoute,
+  } as any)
+const SeasonsSeasonIdDriversDriverIdRoute =
+  SeasonsSeasonIdDriversDriverIdRouteImport.update({
+    id: '/drivers/$driverId',
+    path: '/drivers/$driverId',
+    getParentRoute: () => SeasonsSeasonIdRoute,
+  } as any)
+const SeasonsSeasonIdRacesRaceIdRoute =
+  SeasonsSeasonIdRacesRaceIdRouteImport.update({
+    id: '/races/$raceId',
+    path: '/races/$raceId',
+    getParentRoute: () => SeasonsSeasonIdRoute,
+  } as any)
+const SeasonsSeasonIdTeamsIndexRoute =
+  SeasonsSeasonIdTeamsIndexRouteImport.update({
+    id: '/teams/',
+    path: '/teams/',
+    getParentRoute: () => SeasonsSeasonIdRoute,
+  } as any)
+const SeasonsSeasonIdTeamsTeamIdRoute =
+  SeasonsSeasonIdTeamsTeamIdRouteImport.update({
+    id: '/teams/$teamId',
+    path: '/teams/$teamId',
+    getParentRoute: () => SeasonsSeasonIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/seasons/$seasonId': typeof SeasonsSeasonIdRouteWithChildren
+  '/seasons/$seasonId/calendar': typeof SeasonsSeasonIdCalendarRoute
+  '/seasons/$seasonId/graphics': typeof SeasonsSeasonIdGraphicsRoute
+  '/seasons/$seasonId/results': typeof SeasonsSeasonIdResultsRoute
+  '/seasons/$seasonId/settings': typeof SeasonsSeasonIdSettingsRoute
+  '/seasons/$seasonId/standings': typeof SeasonsSeasonIdStandingsRoute
+  '/seasons/$seasonId/statistics': typeof SeasonsSeasonIdStatisticsRoute
+  '/seasons/$seasonId/transfers': typeof SeasonsSeasonIdTransfersRoute
+  '/seasons/$seasonId/': typeof SeasonsSeasonIdIndexRoute
+  '/seasons/$seasonId/drivers/$driverId': typeof SeasonsSeasonIdDriversDriverIdRoute
+  '/seasons/$seasonId/races/$raceId': typeof SeasonsSeasonIdRacesRaceIdRoute
+  '/seasons/$seasonId/teams/$teamId': typeof SeasonsSeasonIdTeamsTeamIdRoute
+  '/seasons/$seasonId/drivers/': typeof SeasonsSeasonIdDriversIndexRoute
+  '/seasons/$seasonId/teams/': typeof SeasonsSeasonIdTeamsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/seasons/$seasonId/calendar': typeof SeasonsSeasonIdCalendarRoute
+  '/seasons/$seasonId/graphics': typeof SeasonsSeasonIdGraphicsRoute
+  '/seasons/$seasonId/results': typeof SeasonsSeasonIdResultsRoute
+  '/seasons/$seasonId/settings': typeof SeasonsSeasonIdSettingsRoute
+  '/seasons/$seasonId/standings': typeof SeasonsSeasonIdStandingsRoute
+  '/seasons/$seasonId/statistics': typeof SeasonsSeasonIdStatisticsRoute
+  '/seasons/$seasonId/transfers': typeof SeasonsSeasonIdTransfersRoute
+  '/seasons/$seasonId': typeof SeasonsSeasonIdIndexRoute
+  '/seasons/$seasonId/drivers/$driverId': typeof SeasonsSeasonIdDriversDriverIdRoute
+  '/seasons/$seasonId/races/$raceId': typeof SeasonsSeasonIdRacesRaceIdRoute
+  '/seasons/$seasonId/teams/$teamId': typeof SeasonsSeasonIdTeamsTeamIdRoute
+  '/seasons/$seasonId/drivers': typeof SeasonsSeasonIdDriversIndexRoute
+  '/seasons/$seasonId/teams': typeof SeasonsSeasonIdTeamsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/seasons/$seasonId': typeof SeasonsSeasonIdRouteWithChildren
+  '/seasons/$seasonId/calendar': typeof SeasonsSeasonIdCalendarRoute
+  '/seasons/$seasonId/graphics': typeof SeasonsSeasonIdGraphicsRoute
+  '/seasons/$seasonId/results': typeof SeasonsSeasonIdResultsRoute
+  '/seasons/$seasonId/settings': typeof SeasonsSeasonIdSettingsRoute
+  '/seasons/$seasonId/standings': typeof SeasonsSeasonIdStandingsRoute
+  '/seasons/$seasonId/statistics': typeof SeasonsSeasonIdStatisticsRoute
+  '/seasons/$seasonId/transfers': typeof SeasonsSeasonIdTransfersRoute
+  '/seasons/$seasonId/': typeof SeasonsSeasonIdIndexRoute
+  '/seasons/$seasonId/drivers/$driverId': typeof SeasonsSeasonIdDriversDriverIdRoute
+  '/seasons/$seasonId/races/$raceId': typeof SeasonsSeasonIdRacesRaceIdRoute
+  '/seasons/$seasonId/teams/$teamId': typeof SeasonsSeasonIdTeamsTeamIdRoute
+  '/seasons/$seasonId/drivers/': typeof SeasonsSeasonIdDriversIndexRoute
+  '/seasons/$seasonId/teams/': typeof SeasonsSeasonIdTeamsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/seasons/$seasonId'
+    | '/seasons/$seasonId/calendar'
+    | '/seasons/$seasonId/graphics'
+    | '/seasons/$seasonId/results'
+    | '/seasons/$seasonId/settings'
+    | '/seasons/$seasonId/standings'
+    | '/seasons/$seasonId/statistics'
+    | '/seasons/$seasonId/transfers'
+    | '/seasons/$seasonId/'
+    | '/seasons/$seasonId/drivers/$driverId'
+    | '/seasons/$seasonId/races/$raceId'
+    | '/seasons/$seasonId/teams/$teamId'
+    | '/seasons/$seasonId/drivers/'
+    | '/seasons/$seasonId/teams/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/seasons/$seasonId/calendar'
+    | '/seasons/$seasonId/graphics'
+    | '/seasons/$seasonId/results'
+    | '/seasons/$seasonId/settings'
+    | '/seasons/$seasonId/standings'
+    | '/seasons/$seasonId/statistics'
+    | '/seasons/$seasonId/transfers'
+    | '/seasons/$seasonId'
+    | '/seasons/$seasonId/drivers/$driverId'
+    | '/seasons/$seasonId/races/$raceId'
+    | '/seasons/$seasonId/teams/$teamId'
+    | '/seasons/$seasonId/drivers'
+    | '/seasons/$seasonId/teams'
+  id:
+    | '__root__'
+    | '/'
+    | '/seasons/$seasonId'
+    | '/seasons/$seasonId/calendar'
+    | '/seasons/$seasonId/graphics'
+    | '/seasons/$seasonId/results'
+    | '/seasons/$seasonId/settings'
+    | '/seasons/$seasonId/standings'
+    | '/seasons/$seasonId/statistics'
+    | '/seasons/$seasonId/transfers'
+    | '/seasons/$seasonId/'
+    | '/seasons/$seasonId/drivers/$driverId'
+    | '/seasons/$seasonId/races/$raceId'
+    | '/seasons/$seasonId/teams/$teamId'
+    | '/seasons/$seasonId/drivers/'
+    | '/seasons/$seasonId/teams/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SeasonsSeasonIdRoute: typeof SeasonsSeasonIdRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +227,146 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/seasons/$seasonId': {
+      id: '/seasons/$seasonId'
+      path: '/seasons/$seasonId'
+      fullPath: '/seasons/$seasonId'
+      preLoaderRoute: typeof SeasonsSeasonIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/seasons/$seasonId/': {
+      id: '/seasons/$seasonId/'
+      path: '/'
+      fullPath: '/seasons/$seasonId/'
+      preLoaderRoute: typeof SeasonsSeasonIdIndexRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
+    '/seasons/$seasonId/calendar': {
+      id: '/seasons/$seasonId/calendar'
+      path: '/calendar'
+      fullPath: '/seasons/$seasonId/calendar'
+      preLoaderRoute: typeof SeasonsSeasonIdCalendarRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
+    '/seasons/$seasonId/graphics': {
+      id: '/seasons/$seasonId/graphics'
+      path: '/graphics'
+      fullPath: '/seasons/$seasonId/graphics'
+      preLoaderRoute: typeof SeasonsSeasonIdGraphicsRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
+    '/seasons/$seasonId/results': {
+      id: '/seasons/$seasonId/results'
+      path: '/results'
+      fullPath: '/seasons/$seasonId/results'
+      preLoaderRoute: typeof SeasonsSeasonIdResultsRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
+    '/seasons/$seasonId/settings': {
+      id: '/seasons/$seasonId/settings'
+      path: '/settings'
+      fullPath: '/seasons/$seasonId/settings'
+      preLoaderRoute: typeof SeasonsSeasonIdSettingsRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
+    '/seasons/$seasonId/standings': {
+      id: '/seasons/$seasonId/standings'
+      path: '/standings'
+      fullPath: '/seasons/$seasonId/standings'
+      preLoaderRoute: typeof SeasonsSeasonIdStandingsRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
+    '/seasons/$seasonId/statistics': {
+      id: '/seasons/$seasonId/statistics'
+      path: '/statistics'
+      fullPath: '/seasons/$seasonId/statistics'
+      preLoaderRoute: typeof SeasonsSeasonIdStatisticsRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
+    '/seasons/$seasonId/transfers': {
+      id: '/seasons/$seasonId/transfers'
+      path: '/transfers'
+      fullPath: '/seasons/$seasonId/transfers'
+      preLoaderRoute: typeof SeasonsSeasonIdTransfersRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
+    '/seasons/$seasonId/drivers/': {
+      id: '/seasons/$seasonId/drivers/'
+      path: '/drivers'
+      fullPath: '/seasons/$seasonId/drivers/'
+      preLoaderRoute: typeof SeasonsSeasonIdDriversIndexRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
+    '/seasons/$seasonId/drivers/$driverId': {
+      id: '/seasons/$seasonId/drivers/$driverId'
+      path: '/drivers/$driverId'
+      fullPath: '/seasons/$seasonId/drivers/$driverId'
+      preLoaderRoute: typeof SeasonsSeasonIdDriversDriverIdRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
+    '/seasons/$seasonId/races/$raceId': {
+      id: '/seasons/$seasonId/races/$raceId'
+      path: '/races/$raceId'
+      fullPath: '/seasons/$seasonId/races/$raceId'
+      preLoaderRoute: typeof SeasonsSeasonIdRacesRaceIdRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
+    '/seasons/$seasonId/teams/': {
+      id: '/seasons/$seasonId/teams/'
+      path: '/teams'
+      fullPath: '/seasons/$seasonId/teams/'
+      preLoaderRoute: typeof SeasonsSeasonIdTeamsIndexRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
+    '/seasons/$seasonId/teams/$teamId': {
+      id: '/seasons/$seasonId/teams/$teamId'
+      path: '/teams/$teamId'
+      fullPath: '/seasons/$seasonId/teams/$teamId'
+      preLoaderRoute: typeof SeasonsSeasonIdTeamsTeamIdRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
   }
 }
 
+interface SeasonsSeasonIdRouteChildren {
+  SeasonsSeasonIdCalendarRoute: typeof SeasonsSeasonIdCalendarRoute
+  SeasonsSeasonIdGraphicsRoute: typeof SeasonsSeasonIdGraphicsRoute
+  SeasonsSeasonIdResultsRoute: typeof SeasonsSeasonIdResultsRoute
+  SeasonsSeasonIdSettingsRoute: typeof SeasonsSeasonIdSettingsRoute
+  SeasonsSeasonIdStandingsRoute: typeof SeasonsSeasonIdStandingsRoute
+  SeasonsSeasonIdStatisticsRoute: typeof SeasonsSeasonIdStatisticsRoute
+  SeasonsSeasonIdTransfersRoute: typeof SeasonsSeasonIdTransfersRoute
+  SeasonsSeasonIdIndexRoute: typeof SeasonsSeasonIdIndexRoute
+  SeasonsSeasonIdDriversDriverIdRoute: typeof SeasonsSeasonIdDriversDriverIdRoute
+  SeasonsSeasonIdRacesRaceIdRoute: typeof SeasonsSeasonIdRacesRaceIdRoute
+  SeasonsSeasonIdTeamsTeamIdRoute: typeof SeasonsSeasonIdTeamsTeamIdRoute
+  SeasonsSeasonIdDriversIndexRoute: typeof SeasonsSeasonIdDriversIndexRoute
+  SeasonsSeasonIdTeamsIndexRoute: typeof SeasonsSeasonIdTeamsIndexRoute
+}
+
+const SeasonsSeasonIdRouteChildren: SeasonsSeasonIdRouteChildren = {
+  SeasonsSeasonIdCalendarRoute: SeasonsSeasonIdCalendarRoute,
+  SeasonsSeasonIdGraphicsRoute: SeasonsSeasonIdGraphicsRoute,
+  SeasonsSeasonIdResultsRoute: SeasonsSeasonIdResultsRoute,
+  SeasonsSeasonIdSettingsRoute: SeasonsSeasonIdSettingsRoute,
+  SeasonsSeasonIdStandingsRoute: SeasonsSeasonIdStandingsRoute,
+  SeasonsSeasonIdStatisticsRoute: SeasonsSeasonIdStatisticsRoute,
+  SeasonsSeasonIdTransfersRoute: SeasonsSeasonIdTransfersRoute,
+  SeasonsSeasonIdIndexRoute: SeasonsSeasonIdIndexRoute,
+  SeasonsSeasonIdDriversDriverIdRoute: SeasonsSeasonIdDriversDriverIdRoute,
+  SeasonsSeasonIdRacesRaceIdRoute: SeasonsSeasonIdRacesRaceIdRoute,
+  SeasonsSeasonIdTeamsTeamIdRoute: SeasonsSeasonIdTeamsTeamIdRoute,
+  SeasonsSeasonIdDriversIndexRoute: SeasonsSeasonIdDriversIndexRoute,
+  SeasonsSeasonIdTeamsIndexRoute: SeasonsSeasonIdTeamsIndexRoute,
+}
+
+const SeasonsSeasonIdRouteWithChildren = SeasonsSeasonIdRoute._addFileChildren(
+  SeasonsSeasonIdRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SeasonsSeasonIdRoute: SeasonsSeasonIdRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

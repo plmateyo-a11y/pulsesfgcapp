@@ -1,0 +1,203 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Download, Save, Trash2 } from "lucide-react";
+import { useSeasonData } from "@/lib/f1/hooks";
+import { useStudio } from "@/lib/f1/store";
+import { PageTitle, Empty } from "@/components/f1/bits";
+import { Flag } from "@/components/f1/bits";
+import { ResultGraphic, type GraphicItem } from "@/components/f1/ResultGraphic";
+import { downloadFile, embeddedFontCss, flagDataUrl, svgToDataUrl, ordinal, uid } from "@/lib/f1/format";
+import { DEFAULT_GRAPHIC } from "@/lib/f1/seed";
+import type { GraphicSettings, Status } from "@/lib/f1/types";
+
+export const Route = createFileRoute("/seasons/$seasonId/graphics")({
+  head: () => ({ meta: [{ title: "Result graphics — F1 Season Studio" }, { name: "description", content: "Generate portrait result graphics from season data." }] }),
+  component: Graphics,
+});
+
+type Mode = "driver" | "team" | "season";
+const FONTS = ["Barlow Condensed", "Titillium Web", "JetBrains Mono"];
+const SIZES: [string, number, number][] = [["Portrait 4:5", 1080, 1350], ["Story 9:16", 1080, 1920], ["Square", 1080, 1080], ["Tall 2:3", 1000, 1500]];
+
+function toneOf(pos: number | null, status: Status | null): GraphicItem["tone"] {
+  if (status && status !== "FIN") return "dnf";
+  return pos === 1 ? "gold" : pos === 2 ? "silver" : pos === 3 ? "bronze" : "other";
+}
+const labelOf = (pos: number | null, status: Status | null) => (status && status !== "FIN" ? status : pos ? ordinal(pos) : "—");
+const readFile = (f: File) => new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(r.result as string); r.readAsDataURL(f); });
+
+function Graphics() {
+  const { seasonId } = Route.useParams();
+  const { season, stats, drivers, teams } = useSeasonData(seasonId);
+  const { templates, saveTemplate, deleteTemplate, upsertTeam } = useStudio();
+  const [mode, setMode] = useState<Mode>("driver");
+  const [target, setTarget] = useState("");
+  const [s, setS] = useState<GraphicSettings>(templates[0]?.settings ?? DEFAULT_GRAPHIC);
+  const [tplId, setTplId] = useState(templates[0]?.id ?? "");
+  const [excluded, setExcluded] = useState<Set<string>>(new Set());
+  const [driverLogo, setDriverLogo] = useState<string>();
+  const [title, setTitle] = useState("");
+  const svgRef = useRef<SVGSVGElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.4);
+  const [flags, setFlags] = useState<Record<string, string>>({});
+  const countryKey = season?.races.map((r) => r.country).join(",") ?? "";
+  useEffect(() => {
+    const codes = [...new Set(countryKey.split(",").filter(Boolean))];
+    Promise.all(codes.map(async (c) => [c, await flagDataUrl(c)] as const)).then((e) => setFlags(Object.fromEntries(e)));
+  }, [countryKey]);
+
+  useEffect(() => {
+    if (!stats) return;
+    if (mode === "driver" && !stats.drivers[target]) setTarget(stats.driverStandings[0]?.id ?? "");
+    if (mode === "team" && !stats.teams[target]) setTarget(stats.teamStandings[0]?.id ?? "");
+  }, [mode, stats, target]);
+
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setScale(Math.min(el.clientWidth / s.width, 760 / s.height)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [s.width, s.height]);
+
+  const items: GraphicItem[] = useMemo(() => {
+    if (!season || !stats) return [];
+    const races = season.races.filter((r) => !excluded.has(r.id) && r.status !== "cancelled" && r.results.length);
+    if (mode === "driver") {
+      const d = stats.drivers[target];
+      if (!d) return [];
+      return d.history.filter((h) => h.status && races.some((r) => r.id === h.raceId))
+        .map((h) => ({ key: h.raceId, flag: flags[h.country] ?? "", label: labelOf(h.pos, h.status), tone: toneOf(h.pos, h.status) }));
+    }
+    if (mode === "team") {
+      const t = stats.teams[target];
+      if (!t) return [];
+      return t.perRace.filter((p) => races.some((r) => r.id === p.raceId)).map((p) => {
+        const r = season.races.find((x) => x.id === p.raceId)!;
+        return { key: p.raceId, flag: flags[r.country] ?? "", label: labelOf(p.best, p.status), tone: toneOf(p.best, p.status) };
+      });
+    }
+    return races.map((r) => ({ key: r.id, flag: flags[r.country] ?? "", label: (drivers[r.results[0].driverId]?.name.split(" ").pop() ?? "?").toUpperCase(), tone: "gold" as const }));
+  }, [season, stats, mode, target, excluded, drivers, flags]);
+
+  if (!season || !stats) return null;
+  const autoTitle = mode === "driver" ? drivers[target]?.name ?? "" : mode === "team" ? teams[target]?.constructor ?? "" : "Race winners";
+  const sub = mode === "driver" ? `${stats.drivers[target]?.points ?? 0} pts · P${stats.driverStandings.findIndex((x) => x.id === target) + 1} in championship`
+    : mode === "team" ? `${stats.teams[target]?.points ?? 0} pts · P${stats.teamStandings.findIndex((x) => x.id === target) + 1} constructors`
+    : `${stats.completed} races · Champion ${drivers[stats.driverStandings[0]?.id]?.name ?? "—"}`;
+  const logo = mode === "team" ? teams[target]?.logo : mode === "driver" ? driverLogo ?? teams[stats.drivers[target]?.teamIds.at(-1) ?? ""]?.logo : undefined;
+  const set = (p: Partial<GraphicSettings>) => setS((x) => ({ ...x, ...p }));
+  const fname = `${season.year}-${(title || autoTitle).replace(/\s+/g, "-").toLowerCase() || "graphic"}`;
+
+  const exportImg = async (kind: "png" | "jpg" | "svg") => {
+    const node = svgRef.current;
+    if (!node) return;
+    const fontEmbedCSS = await embeddedFontCss();
+    const clone = node.cloneNode(true) as SVGSVGElement;
+    const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+    style.textContent = fontEmbedCSS;
+    clone.insertBefore(style, clone.firstChild);
+    const xml = new XMLSerializer().serializeToString(clone);
+    if (kind === "svg") return downloadFile(`${fname}.svg`, xml, "image/svg+xml");
+    try {
+      const img = new Image();
+      img.src = svgToDataUrl(xml);
+      await img.decode();
+      await new Promise((r) => setTimeout(r, 150));
+      const canvas = document.createElement("canvas");
+      canvas.width = s.width; canvas.height = s.height;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = s.bg; ctx.fillRect(0, 0, s.width, s.height);
+      ctx.drawImage(img, 0, 0, s.width, s.height);
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, kind === "png" ? "image/png" : "image/jpeg", 0.95));
+      if (blob) downloadFile(`${fname}.${kind}`, blob);
+    } catch (e) { console.error(e); alert("Export failed — try SVG instead."); }
+  };
+
+  return (
+    <div>
+      <PageTitle actions={<>
+        <button className="btn btn-primary" onClick={() => exportImg("png")}><Download size={14} /> PNG</button>
+        <button className="btn" onClick={() => exportImg("jpg")}>JPG</button>
+        <button className="btn" onClick={() => exportImg("svg")}>SVG</button>
+      </>}>Result graphic</PageTitle>
+      <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
+        <aside className="space-y-4 text-sm">
+          <Group label="Subject">
+            <div className="flex gap-1">{(["driver", "team", "season"] as Mode[]).map((m) => <button key={m} className={`btn btn-sm flex-1 ${mode === m ? "btn-primary" : ""}`} onClick={() => setMode(m)}>{m === "season" ? "Season" : m === "driver" ? "Driver" : "Team"}</button>)}</div>
+            {mode !== "season" && <select className="field w-full" value={target} onChange={(e) => setTarget(e.target.value)}>
+              {mode === "driver" ? stats.driverStandings.map((d) => <option key={d.id} value={d.id}>{drivers[d.id]?.name}</option>)
+                : stats.teamStandings.map((t) => <option key={t.id} value={t.id}>{teams[t.id]?.constructor}</option>)}</select>}
+            <input className="field w-full" placeholder={`Title: ${autoTitle}`} value={title} onChange={(e) => setTitle(e.target.value)} />
+          </Group>
+          <Group label="Template">
+            <div className="flex gap-1">
+              <select className="field flex-1" value={tplId} onChange={(e) => { setTplId(e.target.value); const t = templates.find((x) => x.id === e.target.value); if (t) setS(t.settings); }}>
+                {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+              <button className="btn btn-sm" title="Save changes to template" onClick={() => { const t = templates.find((x) => x.id === tplId); if (t) saveTemplate({ ...t, settings: s }); }}><Save size={12} /></button>
+              <button className="btn btn-sm btn-danger" title="Delete template" onClick={() => { if (templates.length > 1 && confirm("Delete template?")) { deleteTemplate(tplId); setTplId(templates[0].id); } }}><Trash2 size={12} /></button>
+            </div>
+            <button className="btn btn-sm w-full justify-center" onClick={() => { const name = prompt("Template name", "Custom"); if (name) { const id = uid(); saveTemplate({ id, name, settings: s }); setTplId(id); } }}>Save as new template</button>
+          </Group>
+          <Group label="Layout">
+            <div className="flex gap-1">{[1, 2].map((c) => <button key={c} className={`btn btn-sm flex-1 ${s.columns === c ? "btn-primary" : ""}`} onClick={() => set({ columns: c as 1 | 2 })}>{c} column{c > 1 ? "s" : ""}</button>)}</div>
+            <select className="field w-full" value={`${s.width}x${s.height}`} onChange={(e) => { const [w, h] = e.target.value.split("x").map(Number); set({ width: w, height: h }); }}>
+              {SIZES.map(([l, w, h]) => <option key={l} value={`${w}x${h}`}>{l} — {w}×{h}</option>)}
+              {!SIZES.some(([, w, h]) => w === s.width && h === s.height) && <option value={`${s.width}x${s.height}`}>Custom {s.width}×{s.height}</option>}</select>
+            <div className="flex gap-2"><Num label="W" v={s.width} on={(width) => set({ width })} /><Num label="H" v={s.height} on={(height) => set({ height })} /></div>
+            <Range label="Year size" v={s.yearScale} on={(yearScale) => set({ yearScale })} />
+            <Range label="Row size / spacing" v={s.rowScale} on={(rowScale) => set({ rowScale })} />
+            <div className="flex gap-2">
+              <select className="field flex-1" value={s.yearAlign} onChange={(e) => set({ yearAlign: e.target.value as "left" })}><option value="left">Year left</option><option value="right">Year right</option></select>
+              <select className="field flex-1" value={s.logoPosition} onChange={(e) => set({ logoPosition: e.target.value as "right" })}><option value="right">Logo right</option><option value="left">Logo left</option><option value="none">No logo</option></select>
+            </div>
+          </Group>
+          <Group label="Style">
+            <select className="field w-full" value={s.font} onChange={(e) => set({ font: e.target.value })}>{FONTS.map((f) => <option key={f}>{f}</option>)}</select>
+            <div className="grid grid-cols-4 gap-2">
+              {([["bg", "Background"], ["shape", "Shapes"], ["accent", "Accent"], ["other", "Text"], ["gold", "1st"], ["silver", "2nd"], ["bronze", "3rd"], ["dnf", "DNF"]] as const).map(([k, l]) => (
+                <label key={k} className="grid gap-1 text-center"><input type="color" className="h-7 w-full cursor-pointer rounded border bg-transparent" value={s[k]} onChange={(e) => set({ [k]: e.target.value })} /><span className="eyebrow text-[0.6rem]">{l}</span></label>))}
+            </div>
+          </Group>
+          <Group label="Logos & branding">
+            {mode === "team" && <Upload label="Team logo" on={async (f) => upsertTeam({ ...teams[target], logo: await readFile(f) })} />}
+            {mode === "driver" && <Upload label="Driver logo" on={async (f) => setDriverLogo(await readFile(f))} />}
+            <Upload label="Custom branding" on={async (f) => set({ branding: await readFile(f) })} />
+            {s.branding && <button className="btn btn-sm btn-ghost" onClick={() => set({ branding: undefined })}>Remove branding</button>}
+            <label className="flex items-center gap-2"><input type="checkbox" checked={s.watermark} onChange={(e) => set({ watermark: e.target.checked })} /> Creator watermark</label>
+            {s.watermark && <input className="field w-full" value={s.watermarkText} onChange={(e) => set({ watermarkText: e.target.value })} />}
+          </Group>
+          <Group label={`Races (${items.length})`}>
+            <div className="flex gap-1"><button className="btn btn-sm" onClick={() => setExcluded(new Set())}>All</button><button className="btn btn-sm" onClick={() => setExcluded(new Set(season.races.map((r) => r.id)))}>None</button></div>
+            <div className="grid max-h-48 grid-cols-2 gap-x-2 overflow-auto">
+              {season.races.map((r) => <label key={r.id} className="flex items-center gap-1 text-xs"><input type="checkbox" checked={!excluded.has(r.id)} onChange={() => setExcluded((x) => { const n = new Set(x); n.has(r.id) ? n.delete(r.id) : n.add(r.id); return n; })} /><Flag code={r.country} /> {r.name.replace(" Grand Prix", "")}</label>)}
+            </div>
+          </Group>
+        </aside>
+        <div ref={boxRef} className="min-w-0">
+          {items.length === 0 ? <Empty>No results to show for this selection yet. Enter race results first.</Empty> : (
+            <div style={{ width: s.width * scale, height: s.height * scale }} className="mx-auto overflow-hidden border shadow-2xl">
+              <div style={{ width: s.width, height: s.height, transform: `scale(${scale})`, transformOrigin: "top left" }}>
+                <ResultGraphic ref={svgRef} s={s} year={season.year} title={title || autoTitle} subtitle={sub} items={items} logo={logo} />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Group({ label, children }: { label: string; children: React.ReactNode }) {
+  return <div className="panel grid gap-2 p-3"><div className="eyebrow">{label}</div>{children}</div>;
+}
+function Num({ label, v, on }: { label: string; v: number; on: (n: number) => void }) {
+  return <label className="flex flex-1 items-center gap-1"><span className="eyebrow">{label}</span><input className="field num w-full" type="number" min={400} max={4000} value={v} onChange={(e) => on(Math.max(400, Math.min(4000, +e.target.value || 400)))} /></label>;
+}
+function Range({ label, v, on }: { label: string; v: number; on: (n: number) => void }) {
+  return <label className="grid gap-1"><span className="flex justify-between text-xs text-muted-foreground">{label}<span className="num">{v.toFixed(2)}</span></span><input type="range" min={0.5} max={1.6} step={0.05} value={v} onChange={(e) => on(+e.target.value)} className="accent-primary" /></label>;
+}
+function Upload({ label, on }: { label: string; on: (f: File) => void }) {
+  return <label className="flex items-center justify-between gap-2 text-xs"><span className="text-muted-foreground">{label}</span><input type="file" accept="image/*" className="w-44 text-xs" onChange={(e) => e.target.files?.[0] && on(e.target.files[0])} /></label>;
+}

@@ -1,0 +1,126 @@
+export type Status = "FIN" | "DNF" | "DNS" | "DSQ" | "NC";
+export const STATUSES: Status[] = ["FIN", "DNF", "DNS", "DSQ", "NC"];
+
+export interface Driver {
+  id: string;
+  name: string;
+  code: string;
+  nationality: string; // ISO country code, e.g. "ES"
+  number: number;
+  dob: string;
+  bio: string;
+}
+
+export interface Team {
+  id: string;
+  name: string;
+  constructor: string;
+  nationality: string;
+  engine: string;
+  principal: string;
+  color: string; // css color for team bar
+  logo?: string; // data URL
+}
+
+/** Driver registered for a season; teamId is the team at round 1 (null = joins later). */
+export interface Entry {
+  driverId: string;
+  teamId: string | null;
+  number?: number;
+}
+
+/** Array order = classification order. Team is derived from entries + transfers. */
+export interface Result {
+  driverId: string;
+  grid: number | null;
+  laps: number | null;
+  time: string;
+  status: Status;
+  fastestLap: boolean;
+  pointsOverride: number | null;
+  lapsLed: number;
+}
+
+export interface QualiRow {
+  driverId: string;
+  q1: string;
+  q2: string;
+  q3: string;
+  penalty: number;
+}
+
+export type RaceStatus = "scheduled" | "completed" | "cancelled";
+
+export interface Race {
+  id: string;
+  name: string;
+  circuit: string;
+  country: string;
+  date: string;
+  sprint: boolean;
+  status: RaceStatus;
+  results: Result[];
+  sprintResults: Result[];
+  quali: QualiRow[];
+  notes: string;
+}
+
+export interface Transfer {
+  id: string;
+  driverId: string;
+  fromTeamId: string | null;
+  toTeamId: string | null;
+  effectiveRound: number;
+  fee: string;
+  note: string;
+}
+
+export interface PointsSystem {
+  preset: string;
+  race: number[];
+  sprint: number[];
+  fastestLap: number;
+  flTopN: number;
+  pole: number;
+}
+
+export interface Season {
+  id: string;
+  year: number;
+  name: string;
+  teamIds: string[];
+  entries: Entry[];
+  races: Race[]; // round = index + 1
+  transfers: Transfer[];
+  points: PointsSystem;
+  notes: string;
+  createdAt: number;
+}
+
+export interface GraphicSettings {
+  width: number;
+  height: number;
+  columns: 1 | 2;
+  bg: string;
+  shape: string;
+  font: string;
+  accent: string;
+  gold: string;
+  silver: string;
+  bronze: string;
+  dnf: string;
+  other: string;
+  yearScale: number;
+  yearAlign: "left" | "right";
+  rowScale: number;
+  logoPosition: "right" | "left" | "none";
+  watermark: boolean;
+  watermarkText: string;
+  branding?: string; // data URL
+}
+
+export interface GraphicTemplate {
+  id: string;
+  name: string;
+  settings: GraphicSettings;
+}
