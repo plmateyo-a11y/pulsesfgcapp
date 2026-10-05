@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, GripVertical, Trash2, Users } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
+import { useStudio } from "@/lib/f1/store";
 import { PageTitle, TeamTag, Empty } from "@/components/f1/bits";
 import { flag, pad2, resultClass } from "@/lib/f1/format";
 import { gridFromQuali, lineup, resultPoints, syncGrid, teamOf } from "@/lib/f1/compute";
@@ -42,7 +43,7 @@ function RacePage() {
 }
 
 function useDrivers() {
-  return useSeasonData("").drivers;
+  return useStudio((s) => s.drivers);
 }
 
 function AddDriverBar({ season, round, taken, onAdd, onFill }: { season: Season; round: number; taken: Set<string>; onAdd: (id: string) => void; onFill: () => void }) {
