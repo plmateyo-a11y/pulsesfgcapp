@@ -11,6 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SeasonsSeasonIdRouteImport } from './routes/seasons.$seasonId'
+import { Route as SeasonsSeasonIdIndexRouteImport } from './routes/seasons.$seasonId.index'
+import { Route as SeasonsSeasonIdCalendarRouteImport } from './routes/seasons.$seasonId.calendar'
+import { Route as SeasonsSeasonIdResultsRouteImport } from './routes/seasons.$seasonId.results'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +25,69 @@ const SeasonsSeasonIdRoute = SeasonsSeasonIdRouteImport.update({
   path: '/seasons/$seasonId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SeasonsSeasonIdIndexRoute = SeasonsSeasonIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SeasonsSeasonIdRoute,
+} as any)
+const SeasonsSeasonIdCalendarRoute = SeasonsSeasonIdCalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => SeasonsSeasonIdRoute,
+} as any)
+const SeasonsSeasonIdResultsRoute = SeasonsSeasonIdResultsRouteImport.update({
+  id: '/results',
+  path: '/results',
+  getParentRoute: () => SeasonsSeasonIdRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/seasons/$seasonId': typeof SeasonsSeasonIdRoute
+  '/seasons/$seasonId': typeof SeasonsSeasonIdRouteWithChildren
+  '/seasons/$seasonId/calendar': typeof SeasonsSeasonIdCalendarRoute
+  '/seasons/$seasonId/results': typeof SeasonsSeasonIdResultsRoute
+  '/seasons/$seasonId/': typeof SeasonsSeasonIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/seasons/$seasonId': typeof SeasonsSeasonIdRoute
+  '/seasons/$seasonId/calendar': typeof SeasonsSeasonIdCalendarRoute
+  '/seasons/$seasonId/results': typeof SeasonsSeasonIdResultsRoute
+  '/seasons/$seasonId': typeof SeasonsSeasonIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/seasons/$seasonId': typeof SeasonsSeasonIdRoute
+  '/seasons/$seasonId': typeof SeasonsSeasonIdRouteWithChildren
+  '/seasons/$seasonId/calendar': typeof SeasonsSeasonIdCalendarRoute
+  '/seasons/$seasonId/results': typeof SeasonsSeasonIdResultsRoute
+  '/seasons/$seasonId/': typeof SeasonsSeasonIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/seasons/$seasonId'
+  fullPaths:
+    | '/'
+    | '/seasons/$seasonId'
+    | '/seasons/$seasonId/calendar'
+    | '/seasons/$seasonId/results'
+    | '/seasons/$seasonId/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/seasons/$seasonId'
-  id: '__root__' | '/' | '/seasons/$seasonId'
+  to:
+    | '/'
+    | '/seasons/$seasonId/calendar'
+    | '/seasons/$seasonId/results'
+    | '/seasons/$seasonId'
+  id:
+    | '__root__'
+    | '/'
+    | '/seasons/$seasonId'
+    | '/seasons/$seasonId/calendar'
+    | '/seasons/$seasonId/results'
+    | '/seasons/$seasonId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  SeasonsSeasonIdRoute: typeof SeasonsSeasonIdRoute
+  SeasonsSeasonIdRoute: typeof SeasonsSeasonIdRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +106,49 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SeasonsSeasonIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/seasons/$seasonId/': {
+      id: '/seasons/$seasonId/'
+      path: '/'
+      fullPath: '/seasons/$seasonId/'
+      preLoaderRoute: typeof SeasonsSeasonIdIndexRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
+    '/seasons/$seasonId/calendar': {
+      id: '/seasons/$seasonId/calendar'
+      path: '/calendar'
+      fullPath: '/seasons/$seasonId/calendar'
+      preLoaderRoute: typeof SeasonsSeasonIdCalendarRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
+    '/seasons/$seasonId/results': {
+      id: '/seasons/$seasonId/results'
+      path: '/results'
+      fullPath: '/seasons/$seasonId/results'
+      preLoaderRoute: typeof SeasonsSeasonIdResultsRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
   }
 }
 
+interface SeasonsSeasonIdRouteChildren {
+  SeasonsSeasonIdCalendarRoute: typeof SeasonsSeasonIdCalendarRoute
+  SeasonsSeasonIdResultsRoute: typeof SeasonsSeasonIdResultsRoute
+  SeasonsSeasonIdIndexRoute: typeof SeasonsSeasonIdIndexRoute
+}
+
+const SeasonsSeasonIdRouteChildren: SeasonsSeasonIdRouteChildren = {
+  SeasonsSeasonIdCalendarRoute: SeasonsSeasonIdCalendarRoute,
+  SeasonsSeasonIdResultsRoute: SeasonsSeasonIdResultsRoute,
+  SeasonsSeasonIdIndexRoute: SeasonsSeasonIdIndexRoute,
+}
+
+const SeasonsSeasonIdRouteWithChildren = SeasonsSeasonIdRoute._addFileChildren(
+  SeasonsSeasonIdRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  SeasonsSeasonIdRoute: SeasonsSeasonIdRoute,
+  SeasonsSeasonIdRoute: SeasonsSeasonIdRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
