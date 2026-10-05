@@ -1,0 +1,48 @@
+import type { Status } from "./types";
+
+export function flag(code: string): string {
+  const c = (code || "").toUpperCase();
+  if (c.length !== 2) return "🏁";
+  return String.fromCodePoint(...[...c].map((ch) => 0x1f1e6 + ch.charCodeAt(0) - 65));
+}
+
+export function ordinal(n: number): string {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+
+export function resultClass(pos: number | null, status: Status, points = 0): string {
+  if (status === "DNF") return "res-dnf";
+  if (status === "DNS") return "res-dns";
+  if (status === "DSQ") return "res-dsq";
+  if (status === "NC") return "res-out";
+  if (pos === 1) return "res-win";
+  if (pos === 2) return "res-p2";
+  if (pos === 3) return "res-podium";
+  if (points > 0) return "res-points";
+  return "";
+}
+
+export function resultLabel(pos: number | null, status: Status): string {
+  if (status !== "FIN") return status;
+  return pos ? `P${pos}` : "—";
+}
+
+export const pad2 = (n: number) => String(n).padStart(2, "0");
+export const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1)}%` : "—");
+export const fmt1 = (n: number | null) => (n == null || !isFinite(n) ? "—" : n.toFixed(2));
+export const uid = () => Math.random().toString(36).slice(2, 10);
+
+export function downloadFile(name: string, content: string | Blob, type = "application/json") {
+  const blob = typeof content === "string" ? new Blob([content], { type }) : content;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+export function toCsv(rows: (string | number)[][]): string {
+  return rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+}
