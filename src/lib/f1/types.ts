@@ -39,6 +39,8 @@ export interface Result {
   fastestLap: boolean;
   pointsOverride: number | null;
   lapsLed: number;
+  reason?: string;
+  pits?: number;
 }
 
 export interface QualiRow {
@@ -95,7 +97,18 @@ export interface Season {
   points: PointsSystem;
   notes: string;
   createdAt: number;
+  /** Season-scoped performance data for the simulator. */
+  ratings?: { teams: Record<string, TeamRatings>; drivers: Record<string, DriverRatings>; form: Record<string, number> };
+  upgrades?: Upgrade[];
+  autoDevelopment?: boolean;
+  qualiFormat?: string;
+  raceFormat?: string;
+  templateYear?: number;
 }
+
+export interface TeamRatings { qualiPace: number; racePace: number; straight: number; cornering: number; tires: number; reliability: number; wet: number; devRate: number; upgradePotential: number }
+export interface DriverRatings { qualiPace: number; racePace: number; consistency: number; overtaking: number; defending: number; tires: number; wet: number; starts: number; experience: number; mistakeRate: number }
+export interface Upgrade { id: string; teamId: string; round: number; name: string; qualiPace: number; racePace: number }
 
 export interface GraphicSettings {
   width: number;
@@ -117,6 +130,7 @@ export interface GraphicSettings {
   watermark: boolean;
   watermarkText: string;
   branding?: string; // data URL
+  customFont?: { name: string; data: string };
 }
 
 export interface GraphicTemplate {
