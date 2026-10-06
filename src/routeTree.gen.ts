@@ -16,6 +16,7 @@ import { Route as SeasonsSeasonIdCalendarRouteImport } from './routes/seasons.$s
 import { Route as SeasonsSeasonIdGraphicsRouteImport } from './routes/seasons.$seasonId.graphics'
 import { Route as SeasonsSeasonIdResultsRouteImport } from './routes/seasons.$seasonId.results'
 import { Route as SeasonsSeasonIdSettingsRouteImport } from './routes/seasons.$seasonId.settings'
+import { Route as SeasonsSeasonIdSimulationRouteImport } from './routes/seasons.$seasonId.simulation'
 import { Route as SeasonsSeasonIdStandingsRouteImport } from './routes/seasons.$seasonId.standings'
 import { Route as SeasonsSeasonIdStatisticsRouteImport } from './routes/seasons.$seasonId.statistics'
 import { Route as SeasonsSeasonIdTransfersRouteImport } from './routes/seasons.$seasonId.transfers'
@@ -60,6 +61,12 @@ const SeasonsSeasonIdSettingsRoute = SeasonsSeasonIdSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => SeasonsSeasonIdRoute,
 } as any)
+const SeasonsSeasonIdSimulationRoute =
+  SeasonsSeasonIdSimulationRouteImport.update({
+    id: '/simulation',
+    path: '/simulation',
+    getParentRoute: () => SeasonsSeasonIdRoute,
+  } as any)
 const SeasonsSeasonIdStandingsRoute =
   SeasonsSeasonIdStandingsRouteImport.update({
     id: '/standings',
@@ -116,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/seasons/$seasonId/graphics': typeof SeasonsSeasonIdGraphicsRoute
   '/seasons/$seasonId/results': typeof SeasonsSeasonIdResultsRoute
   '/seasons/$seasonId/settings': typeof SeasonsSeasonIdSettingsRoute
+  '/seasons/$seasonId/simulation': typeof SeasonsSeasonIdSimulationRoute
   '/seasons/$seasonId/standings': typeof SeasonsSeasonIdStandingsRoute
   '/seasons/$seasonId/statistics': typeof SeasonsSeasonIdStatisticsRoute
   '/seasons/$seasonId/transfers': typeof SeasonsSeasonIdTransfersRoute
@@ -132,6 +140,7 @@ export interface FileRoutesByTo {
   '/seasons/$seasonId/graphics': typeof SeasonsSeasonIdGraphicsRoute
   '/seasons/$seasonId/results': typeof SeasonsSeasonIdResultsRoute
   '/seasons/$seasonId/settings': typeof SeasonsSeasonIdSettingsRoute
+  '/seasons/$seasonId/simulation': typeof SeasonsSeasonIdSimulationRoute
   '/seasons/$seasonId/standings': typeof SeasonsSeasonIdStandingsRoute
   '/seasons/$seasonId/statistics': typeof SeasonsSeasonIdStatisticsRoute
   '/seasons/$seasonId/transfers': typeof SeasonsSeasonIdTransfersRoute
@@ -150,6 +159,7 @@ export interface FileRoutesById {
   '/seasons/$seasonId/graphics': typeof SeasonsSeasonIdGraphicsRoute
   '/seasons/$seasonId/results': typeof SeasonsSeasonIdResultsRoute
   '/seasons/$seasonId/settings': typeof SeasonsSeasonIdSettingsRoute
+  '/seasons/$seasonId/simulation': typeof SeasonsSeasonIdSimulationRoute
   '/seasons/$seasonId/standings': typeof SeasonsSeasonIdStandingsRoute
   '/seasons/$seasonId/statistics': typeof SeasonsSeasonIdStatisticsRoute
   '/seasons/$seasonId/transfers': typeof SeasonsSeasonIdTransfersRoute
@@ -169,6 +179,7 @@ export interface FileRouteTypes {
     | '/seasons/$seasonId/graphics'
     | '/seasons/$seasonId/results'
     | '/seasons/$seasonId/settings'
+    | '/seasons/$seasonId/simulation'
     | '/seasons/$seasonId/standings'
     | '/seasons/$seasonId/statistics'
     | '/seasons/$seasonId/transfers'
@@ -185,6 +196,7 @@ export interface FileRouteTypes {
     | '/seasons/$seasonId/graphics'
     | '/seasons/$seasonId/results'
     | '/seasons/$seasonId/settings'
+    | '/seasons/$seasonId/simulation'
     | '/seasons/$seasonId/standings'
     | '/seasons/$seasonId/statistics'
     | '/seasons/$seasonId/transfers'
@@ -202,6 +214,7 @@ export interface FileRouteTypes {
     | '/seasons/$seasonId/graphics'
     | '/seasons/$seasonId/results'
     | '/seasons/$seasonId/settings'
+    | '/seasons/$seasonId/simulation'
     | '/seasons/$seasonId/standings'
     | '/seasons/$seasonId/statistics'
     | '/seasons/$seasonId/transfers'
@@ -269,6 +282,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SeasonsSeasonIdSettingsRouteImport
       parentRoute: typeof SeasonsSeasonIdRoute
     }
+    '/seasons/$seasonId/simulation': {
+      id: '/seasons/$seasonId/simulation'
+      path: '/simulation'
+      fullPath: '/seasons/$seasonId/simulation'
+      preLoaderRoute: typeof SeasonsSeasonIdSimulationRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
     '/seasons/$seasonId/standings': {
       id: '/seasons/$seasonId/standings'
       path: '/standings'
@@ -333,6 +353,7 @@ interface SeasonsSeasonIdRouteChildren {
   SeasonsSeasonIdGraphicsRoute: typeof SeasonsSeasonIdGraphicsRoute
   SeasonsSeasonIdResultsRoute: typeof SeasonsSeasonIdResultsRoute
   SeasonsSeasonIdSettingsRoute: typeof SeasonsSeasonIdSettingsRoute
+  SeasonsSeasonIdSimulationRoute: typeof SeasonsSeasonIdSimulationRoute
   SeasonsSeasonIdStandingsRoute: typeof SeasonsSeasonIdStandingsRoute
   SeasonsSeasonIdStatisticsRoute: typeof SeasonsSeasonIdStatisticsRoute
   SeasonsSeasonIdTransfersRoute: typeof SeasonsSeasonIdTransfersRoute
@@ -349,6 +370,7 @@ const SeasonsSeasonIdRouteChildren: SeasonsSeasonIdRouteChildren = {
   SeasonsSeasonIdGraphicsRoute: SeasonsSeasonIdGraphicsRoute,
   SeasonsSeasonIdResultsRoute: SeasonsSeasonIdResultsRoute,
   SeasonsSeasonIdSettingsRoute: SeasonsSeasonIdSettingsRoute,
+  SeasonsSeasonIdSimulationRoute: SeasonsSeasonIdSimulationRoute,
   SeasonsSeasonIdStandingsRoute: SeasonsSeasonIdStandingsRoute,
   SeasonsSeasonIdStatisticsRoute: SeasonsSeasonIdStatisticsRoute,
   SeasonsSeasonIdTransfersRoute: SeasonsSeasonIdTransfersRoute,

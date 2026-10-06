@@ -1,0 +1,62 @@
+import type { SeasonTemplate } from "./types";
+
+export const T2007: SeasonTemplate = {
+  year: 2007, name: "2007 Formula 1 World Championship", points: "2000s", champion: "Kimi Räikkönen", constructorChampion: "Ferrari",
+  qualiFormat: "Knockout Q1/Q2/Q3, Q3 on race fuel", raceFormat: "305 km Grand Prix, single tyre supplier (Bridgestone)",
+  teams: [
+    ["mclaren", "Vodafone McLaren Mercedes", "McLaren", "GB", "Mercedes", "Ron Dennis", "oklch(0.8 0.01 260)", "Dominant", [["Fernando Alonso", "ES", 1, 95], ["Lewis Hamilton", "GB", 2, 92]]],
+    ["renault", "ING Renault F1 Team", "Renault", "FR", "Renault", "Flavio Briatore", "oklch(0.82 0.16 95)", "Upper midfield", [["Giancarlo Fisichella", "IT", 3, 83], ["Heikki Kovalainen", "FI", 4, 84]]],
+    ["ferrari", "Scuderia Ferrari Marlboro", "Ferrari", "IT", "Ferrari", "Jean Todt", "oklch(0.6 0.23 27)", "Dominant", [["Felipe Massa", "BR", 5, 90], ["Kimi Räikkönen", "FI", 6, 94]]],
+    ["honda", "Honda Racing F1 Team", "Honda", "JP", "Honda", "Nick Fry", "oklch(0.55 0.15 150)", "Backmarker", [["Jenson Button", "GB", 7, 87], ["Rubens Barrichello", "BR", 8, 85]]],
+    ["bmw", "BMW Sauber F1 Team", "BMW Sauber", "DE", "BMW", "Mario Theissen", "oklch(0.6 0.14 250)", "Front-runner", [["Nick Heidfeld", "DE", 9, 87], ["Robert Kubica", "PL", 10, 88]]],
+    ["toyota", "Panasonic Toyota Racing", "Toyota", "JP", "Toyota", "Tadashi Yamashina", "oklch(0.65 0.2 25)", "Midfield", [["Ralf Schumacher", "DE", 11, 82], ["Jarno Trulli", "IT", 12, 85]]],
+    ["redbull", "Red Bull Racing", "Red Bull", "AT", "Renault", "Christian Horner", "oklch(0.45 0.12 265)", "Midfield", [["David Coulthard", "GB", 14, 84], ["Mark Webber", "AU", 15, 86]]],
+    ["williams", "AT&T Williams", "Williams", "GB", "Toyota", "Frank Williams", "oklch(0.55 0.15 255)", "Upper midfield", [["Nico Rosberg", "DE", 16, 86], ["Alexander Wurz", "AT", 17, 81]]],
+    ["tororosso", "Scuderia Toro Rosso", "Toro Rosso", "IT", "Ferrari", "Franz Tost", "oklch(0.5 0.14 260)", "Lower midfield", [["Vitantonio Liuzzi", "IT", 18, 80], ["Scott Speed", "US", 19, 77]]],
+    ["spyker", "Etihad Aldar Spyker F1 Team", "Spyker", "NL", "Ferrari", "Colin Kolles", "oklch(0.7 0.17 55)", "Backmarker", [["Christijan Albers", "NL", 20, 75], ["Adrian Sutil", "DE", 21, 79]]],
+    ["superaguri", "Super Aguri F1 Team", "Super Aguri", "JP", "Honda", "Aguri Suzuki", "oklch(0.9 0.01 0)", "Backmarker", [["Takuma Sato", "JP", 22, 81], ["Anthony Davidson", "GB", 23, 79]]],
+  ],
+  extraDrivers: [["Sebastian Vettel", "DE", 19, 84], ["Sakon Yamamoto", "JP", 20, 72], ["Kazuki Nakajima", "JP", 17, 76]],
+  transfers: [["Sebastian Vettel", "tororosso", 11], ["Scott Speed", null, 11], ["Sakon Yamamoto", "spyker", 11], ["Christijan Albers", null, 10], ["Kazuki Nakajima", "williams", 17], ["Alexander Wurz", null, 17]],
+  races: [
+    ["Australia", "Albert Park", "AU", "2007-03-18"], ["Malaysia", "Sepang International Circuit", "MY", "2007-04-08"],
+    ["Bahrain", "Bahrain International Circuit", "BH", "2007-04-15"], ["Spain", "Circuit de Catalunya", "ES", "2007-05-13"],
+    ["Monaco", "Circuit de Monaco", "MC", "2007-05-27"], ["Canada", "Circuit Gilles Villeneuve", "CA", "2007-06-10"],
+    ["United States", "Indianapolis Motor Speedway", "US", "2007-06-17"], ["France", "Circuit de Nevers Magny-Cours", "FR", "2007-07-01"],
+    ["Great Britain", "Silverstone", "GB", "2007-07-08"], ["Europe", "Nürburgring", "DE", "2007-07-22"],
+    ["Hungary", "Hungaroring", "HU", "2007-08-05"], ["Turkey", "Istanbul Park", "TR", "2007-08-26"],
+    ["Italy", "Autodromo Nazionale Monza", "IT", "2007-09-09"], ["Belgium", "Circuit de Spa-Francorchamps", "BE", "2007-09-16"],
+    ["Japan", "Fuji Speedway", "JP", "2007-09-30"], ["China", "Shanghai International Circuit", "CN", "2007-10-07"],
+    ["Brazil", "Autódromo José Carlos Pace", "BR", "2007-10-21"],
+  ],
+};
+
+export const T2004: SeasonTemplate = {
+  year: 2004, name: "2004 Formula 1 World Championship", points: "2000s", champion: "Michael Schumacher", constructorChampion: "Ferrari",
+  qualiFormat: "Single-lap, two-run qualifying on race fuel", raceFormat: "305 km Grand Prix, one engine per weekend",
+  teams: [
+    ["ferrari", "Scuderia Ferrari Marlboro", "Ferrari", "IT", "Ferrari", "Jean Todt", "oklch(0.6 0.23 27)", "Dominant", [["Michael Schumacher", "DE", 1, 97], ["Rubens Barrichello", "BR", 2, 89]]],
+    ["williams", "BMW WilliamsF1 Team", "Williams", "GB", "BMW", "Frank Williams", "oklch(0.55 0.15 255)", "Upper midfield", [["Juan Pablo Montoya", "CO", 3, 89], ["Ralf Schumacher", "DE", 4, 84]]],
+    ["mclaren", "West McLaren Mercedes", "McLaren", "GB", "Mercedes", "Ron Dennis", "oklch(0.8 0.01 260)", "Upper midfield", [["David Coulthard", "GB", 5, 84], ["Kimi Räikkönen", "FI", 6, 92]]],
+    ["renault", "Mild Seven Renault F1 Team", "Renault", "FR", "Renault", "Flavio Briatore", "oklch(0.82 0.16 95)", "Front-runner", [["Jarno Trulli", "IT", 7, 86], ["Fernando Alonso", "ES", 8, 91]]],
+    ["bar", "Lucky Strike B·A·R Honda", "BAR", "GB", "Honda", "David Richards", "oklch(0.95 0 0)", "Front-runner", [["Jenson Button", "GB", 9, 89], ["Takuma Sato", "JP", 10, 82]]],
+    ["sauber", "Sauber Petronas", "Sauber", "CH", "Petronas", "Peter Sauber", "oklch(0.55 0.12 250)", "Midfield", [["Giancarlo Fisichella", "IT", 11, 86], ["Felipe Massa", "BR", 12, 82]]],
+    ["jaguar", "Jaguar Racing", "Jaguar", "GB", "Cosworth", "Tony Purnell", "oklch(0.5 0.13 155)", "Lower midfield", [["Mark Webber", "AU", 14, 86], ["Christian Klien", "AT", 15, 77]]],
+    ["toyota", "Panasonic Toyota Racing", "Toyota", "JP", "Toyota", "Tsutomu Tomita", "oklch(0.65 0.2 25)", "Lower midfield", [["Cristiano da Matta", "BR", 16, 79], ["Olivier Panis", "FR", 17, 80]]],
+    ["jordan", "Jordan Ford", "Jordan", "IE", "Ford", "Eddie Jordan", "oklch(0.85 0.16 95)", "Backmarker", [["Nick Heidfeld", "DE", 18, 84], ["Giorgio Pantano", "IT", 19, 74]]],
+    ["minardi", "Minardi Cosworth", "Minardi", "IT", "Cosworth", "Paul Stoddart", "oklch(0.3 0.01 260)", "Backmarker", [["Gianmaria Bruni", "IT", 20, 72], ["Zsolt Baumgartner", "HU", 21, 70]]],
+  ],
+  extraDrivers: [["Ricardo Zonta", "BR", 16, 76], ["Jacques Villeneuve", "CA", 7, 82]],
+  transfers: [["Ricardo Zonta", "toyota", 13], ["Cristiano da Matta", null, 13], ["Jacques Villeneuve", "renault", 16], ["Jarno Trulli", "toyota", 17], ["Ricardo Zonta", null, 17], ["Olivier Panis", null, 18], ["Ricardo Zonta", "toyota", 18]],
+  races: [
+    ["Australia", "Albert Park", "AU", "2004-03-07"], ["Malaysia", "Sepang International Circuit", "MY", "2004-03-21"],
+    ["Bahrain", "Bahrain International Circuit", "BH", "2004-04-04"], ["San Marino", "Autodromo Enzo e Dino Ferrari", "SM", "2004-04-25"],
+    ["Spain", "Circuit de Catalunya", "ES", "2004-05-09"], ["Monaco", "Circuit de Monaco", "MC", "2004-05-23"],
+    ["Europe", "Nürburgring", "DE", "2004-05-30"], ["Canada", "Circuit Gilles Villeneuve", "CA", "2004-06-13"],
+    ["United States", "Indianapolis Motor Speedway", "US", "2004-06-20"], ["France", "Circuit de Nevers Magny-Cours", "FR", "2004-07-04"],
+    ["Great Britain", "Silverstone", "GB", "2004-07-11"], ["Germany", "Hockenheimring", "DE", "2004-07-25"],
+    ["Hungary", "Hungaroring", "HU", "2004-08-15"], ["Belgium", "Circuit de Spa-Francorchamps", "BE", "2004-08-29"],
+    ["Italy", "Autodromo Nazionale Monza", "IT", "2004-09-12"], ["China", "Shanghai International Circuit", "CN", "2004-09-26"],
+    ["Japan", "Suzuka Circuit", "JP", "2004-10-10"], ["Brazil", "Autódromo José Carlos Pace", "BR", "2004-10-24"],
+  ],
+};
