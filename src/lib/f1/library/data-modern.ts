@@ -1,0 +1,102 @@
+import type { SeasonTemplate } from "./types";
+
+// Team tuple: [id, entrant name, constructor, nationality, engine, principal, color, tier, drivers[[name, nat, number, rating?]]]
+// Race tuple: [grand prix, circuit, country, date, sprint?, cancelled?]
+
+export const T2026: SeasonTemplate = {
+  year: 2026, name: "2026 Formula 1 World Championship", points: "Modern F1", champion: null, constructorChampion: null,
+  qualiFormat: "Knockout Q1/Q2/Q3 (22 cars: 16/10 cut)", raceFormat: "305 km Grand Prix, 6 Sprint weekends; new power unit & active aero regulations",
+  teams: [
+    ["mclaren", "McLaren Formula 1 Team", "McLaren", "GB", "Mercedes", "Andrea Stella", "oklch(0.75 0.18 55)", "Front-runner", [["Lando Norris", "GB", 1, 92], ["Oscar Piastri", "AU", 81, 91]]],
+    ["mercedes", "Mercedes-AMG Petronas F1 Team", "Mercedes", "DE", "Mercedes", "Toto Wolff", "oklch(0.78 0.13 175)", "Dominant", [["George Russell", "GB", 63, 91], ["Kimi Antonelli", "IT", 12, 86]]],
+    ["redbull", "Oracle Red Bull Racing", "Red Bull", "AT", "Red Bull Ford", "Laurent Mekies", "oklch(0.45 0.12 265)", "Upper midfield", [["Max Verstappen", "NL", 3, 97], ["Isack Hadjar", "FR", 6, 83]]],
+    ["ferrari", "Scuderia Ferrari HP", "Ferrari", "IT", "Ferrari", "Frédéric Vasseur", "oklch(0.6 0.23 27)", "Front-runner", [["Charles Leclerc", "MC", 16, 93], ["Lewis Hamilton", "GB", 44, 90]]],
+    ["astonmartin", "Aston Martin Aramco F1 Team", "Aston Martin", "GB", "Honda", "Adrian Newey", "oklch(0.5 0.12 160)", "Lower midfield", [["Fernando Alonso", "ES", 14, 89], ["Lance Stroll", "CA", 18, 78]]],
+    ["audi", "Audi Revolut F1 Team", "Audi", "DE", "Audi", "Jonathan Wheatley", "oklch(0.6 0.02 260)", "Midfield", [["Nico Hülkenberg", "DE", 27, 84], ["Gabriel Bortoleto", "BR", 5, 82]]],
+    ["alpine", "BWT Alpine F1 Team", "Alpine", "FR", "Mercedes", "Flavio Briatore", "oklch(0.6 0.15 245)", "Midfield", [["Pierre Gasly", "FR", 10, 85], ["Franco Colapinto", "AR", 43, 79]]],
+    ["williams", "Atlassian Williams Racing", "Williams", "GB", "Mercedes", "James Vowles", "oklch(0.55 0.15 255)", "Midfield", [["Alexander Albon", "TH", 23, 86], ["Carlos Sainz", "ES", 55, 88]]],
+    ["haas", "TGR Haas F1 Team", "Haas", "US", "Ferrari", "Ayao Komatsu", "oklch(0.85 0.01 260)", "Upper midfield", [["Esteban Ocon", "FR", 31, 83], ["Oliver Bearman", "GB", 87, 84]]],
+    ["rb", "Visa Cash App Racing Bulls", "Racing Bulls", "IT", "Red Bull Ford", "Alan Permane", "oklch(0.65 0.12 260)", "Midfield", [["Liam Lawson", "NZ", 30, 81], ["Arvid Lindblad", "GB", 41, 79]]],
+    ["cadillac", "Cadillac Formula 1 Team", "Cadillac", "US", "Ferrari", "Graeme Lowdon", "oklch(0.8 0.02 90)", "Backmarker", [["Sergio Pérez", "MX", 11, 84], ["Valtteri Bottas", "FI", 77, 83]]],
+  ],
+  races: [
+    ["Australia", "Albert Park Circuit", "AU", "2026-03-08"], ["China", "Shanghai International Circuit", "CN", "2026-03-15", true],
+    ["Japan", "Suzuka International Racing Course", "JP", "2026-03-29"], ["Bahrain", "Bahrain International Circuit", "BH", "2026-04-12", false, true],
+    ["Saudi Arabia", "Jeddah Corniche Circuit", "SA", "2026-04-19", false, true], ["Miami", "Miami International Autodrome", "US", "2026-05-03", true],
+    ["Canada", "Circuit Gilles Villeneuve", "CA", "2026-05-24", true], ["Monaco", "Circuit de Monaco", "MC", "2026-06-07"],
+    ["Barcelona-Catalunya", "Circuit de Barcelona-Catalunya", "ES", "2026-06-14"], ["Austria", "Red Bull Ring", "AT", "2026-06-28"],
+    ["Great Britain", "Silverstone Circuit", "GB", "2026-07-05", true], ["Belgium", "Circuit de Spa-Francorchamps", "BE", "2026-07-19"],
+    ["Hungary", "Hungaroring", "HU", "2026-07-26"], ["Netherlands", "Circuit Zandvoort", "NL", "2026-08-23", true],
+    ["Italy", "Autodromo Nazionale Monza", "IT", "2026-09-06"], ["Spain (Madrid)", "Madrid street circuit (Madring)", "ES", "2026-09-13"],
+    ["Azerbaijan", "Baku City Circuit", "AZ", "2026-09-26"], ["Singapore", "Marina Bay Street Circuit", "SG", "2026-10-11", true],
+    ["United States", "Circuit of the Americas", "US", "2026-10-25"], ["Mexico City", "Autódromo Hermanos Rodríguez", "MX", "2026-11-01"],
+    ["São Paulo", "Autódromo José Carlos Pace (Interlagos)", "BR", "2026-11-08"], ["Las Vegas", "Las Vegas Strip Circuit", "US", "2026-11-21"],
+    ["Qatar", "Lusail International Circuit", "QA", "2026-11-29"], ["Abu Dhabi", "Yas Marina Circuit", "AE", "2026-12-06"],
+  ],
+};
+
+export const T2025: SeasonTemplate = {
+  year: 2025, name: "2025 Formula 1 World Championship", points: "Modern F1", champion: "Lando Norris", constructorChampion: "McLaren",
+  qualiFormat: "Knockout Q1/Q2/Q3", raceFormat: "305 km Grand Prix, 6 Sprint weekends",
+  teams: [
+    ["mclaren", "McLaren Formula 1 Team", "McLaren", "GB", "Mercedes", "Andrea Stella", "oklch(0.75 0.18 55)", "Dominant", [["Lando Norris", "GB", 4, 93], ["Oscar Piastri", "AU", 81, 92]]],
+    ["ferrari", "Scuderia Ferrari HP", "Ferrari", "IT", "Ferrari", "Frédéric Vasseur", "oklch(0.6 0.23 27)", "Upper midfield", [["Charles Leclerc", "MC", 16, 93], ["Lewis Hamilton", "GB", 44, 89]]],
+    ["redbull", "Oracle Red Bull Racing", "Red Bull", "AT", "Honda RBPT", "Christian Horner", "oklch(0.45 0.12 265)", "Front-runner", [["Max Verstappen", "NL", 1, 97], ["Liam Lawson", "NZ", 30, 80]]],
+    ["mercedes", "Mercedes-AMG Petronas F1 Team", "Mercedes", "DE", "Mercedes", "Toto Wolff", "oklch(0.78 0.13 175)", "Front-runner", [["George Russell", "GB", 63, 91], ["Kimi Antonelli", "IT", 12, 84]]],
+    ["astonmartin", "Aston Martin Aramco F1 Team", "Aston Martin", "GB", "Mercedes", "Andy Cowell", "oklch(0.5 0.12 160)", "Lower midfield", [["Fernando Alonso", "ES", 14, 89], ["Lance Stroll", "CA", 18, 78]]],
+    ["alpine", "BWT Alpine F1 Team", "Alpine", "FR", "Renault", "Oliver Oakes", "oklch(0.6 0.15 245)", "Backmarker", [["Pierre Gasly", "FR", 10, 85], ["Jack Doohan", "AU", 7, 76]]],
+    ["williams", "Atlassian Williams Racing", "Williams", "GB", "Mercedes", "James Vowles", "oklch(0.55 0.15 255)", "Midfield", [["Alexander Albon", "TH", 23, 86], ["Carlos Sainz", "ES", 55, 88]]],
+    ["rb", "Visa Cash App Racing Bulls", "Racing Bulls", "IT", "Honda RBPT", "Laurent Mekies", "oklch(0.65 0.12 260)", "Midfield", [["Yuki Tsunoda", "JP", 22, 83], ["Isack Hadjar", "FR", 6, 82]]],
+    ["haas", "MoneyGram Haas F1 Team", "Haas", "US", "Ferrari", "Ayao Komatsu", "oklch(0.85 0.01 260)", "Lower midfield", [["Esteban Ocon", "FR", 31, 83], ["Oliver Bearman", "GB", 87, 82]]],
+    ["sauber", "Stake F1 Team Kick Sauber", "Sauber", "CH", "Ferrari", "Jonathan Wheatley", "oklch(0.75 0.2 145)", "Lower midfield", [["Nico Hülkenberg", "DE", 27, 84], ["Gabriel Bortoleto", "BR", 5, 80]]],
+  ],
+  extraDrivers: [["Franco Colapinto", "AR", 43, 78]],
+  transfers: [["Liam Lawson", "rb", 3], ["Yuki Tsunoda", "redbull", 3], ["Franco Colapinto", "alpine", 7], ["Jack Doohan", null, 7]],
+  races: [
+    ["Australia", "Albert Park Circuit", "AU", "2025-03-16"], ["China", "Shanghai International Circuit", "CN", "2025-03-23", true],
+    ["Japan", "Suzuka International Racing Course", "JP", "2025-04-06"], ["Bahrain", "Bahrain International Circuit", "BH", "2025-04-13"],
+    ["Saudi Arabia", "Jeddah Corniche Circuit", "SA", "2025-04-20"], ["Miami", "Miami International Autodrome", "US", "2025-05-04", true],
+    ["Emilia Romagna", "Autodromo Enzo e Dino Ferrari", "IT", "2025-05-18"], ["Monaco", "Circuit de Monaco", "MC", "2025-05-25"],
+    ["Spain", "Circuit de Barcelona-Catalunya", "ES", "2025-06-01"], ["Canada", "Circuit Gilles Villeneuve", "CA", "2025-06-15"],
+    ["Austria", "Red Bull Ring", "AT", "2025-06-29"], ["Great Britain", "Silverstone Circuit", "GB", "2025-07-06"],
+    ["Belgium", "Circuit de Spa-Francorchamps", "BE", "2025-07-27", true], ["Hungary", "Hungaroring", "HU", "2025-08-03"],
+    ["Netherlands", "Circuit Zandvoort", "NL", "2025-08-31"], ["Italy", "Autodromo Nazionale Monza", "IT", "2025-09-07"],
+    ["Azerbaijan", "Baku City Circuit", "AZ", "2025-09-21"], ["Singapore", "Marina Bay Street Circuit", "SG", "2025-10-05"],
+    ["United States", "Circuit of the Americas", "US", "2025-10-19", true], ["Mexico City", "Autódromo Hermanos Rodríguez", "MX", "2025-10-26"],
+    ["São Paulo", "Autódromo José Carlos Pace (Interlagos)", "BR", "2025-11-09", true], ["Las Vegas", "Las Vegas Strip Circuit", "US", "2025-11-22"],
+    ["Qatar", "Lusail International Circuit", "QA", "2025-11-30", true], ["Abu Dhabi", "Yas Marina Circuit", "AE", "2025-12-07"],
+  ],
+};
+
+export const T2024: SeasonTemplate = {
+  year: 2024, name: "2024 Formula 1 World Championship", points: "Modern F1", champion: "Max Verstappen", constructorChampion: "McLaren",
+  qualiFormat: "Knockout Q1/Q2/Q3", raceFormat: "305 km Grand Prix, 6 Sprint weekends, fastest-lap point",
+  teams: [
+    ["redbull", "Oracle Red Bull Racing", "Red Bull", "AT", "Honda RBPT", "Christian Horner", "oklch(0.45 0.12 265)", "Dominant", [["Max Verstappen", "NL", 1, 97], ["Sergio Pérez", "MX", 11, 82]]],
+    ["mclaren", "McLaren Formula 1 Team", "McLaren", "GB", "Mercedes", "Andrea Stella", "oklch(0.75 0.18 55)", "Front-runner", [["Lando Norris", "GB", 4, 92], ["Oscar Piastri", "AU", 81, 89]]],
+    ["ferrari", "Scuderia Ferrari", "Ferrari", "IT", "Ferrari", "Frédéric Vasseur", "oklch(0.6 0.23 27)", "Front-runner", [["Charles Leclerc", "MC", 16, 93], ["Carlos Sainz", "ES", 55, 89]]],
+    ["mercedes", "Mercedes-AMG Petronas F1 Team", "Mercedes", "DE", "Mercedes", "Toto Wolff", "oklch(0.78 0.13 175)", "Upper midfield", [["Lewis Hamilton", "GB", 44, 92], ["George Russell", "GB", 63, 90]]],
+    ["astonmartin", "Aston Martin Aramco F1 Team", "Aston Martin", "GB", "Mercedes", "Mike Krack", "oklch(0.5 0.12 160)", "Midfield", [["Fernando Alonso", "ES", 14, 90], ["Lance Stroll", "CA", 18, 78]]],
+    ["alpine", "BWT Alpine F1 Team", "Alpine", "FR", "Renault", "Oliver Oakes", "oklch(0.6 0.15 245)", "Lower midfield", [["Pierre Gasly", "FR", 10, 85], ["Esteban Ocon", "FR", 31, 83]]],
+    ["williams", "Williams Racing", "Williams", "GB", "Mercedes", "James Vowles", "oklch(0.55 0.15 255)", "Lower midfield", [["Alexander Albon", "TH", 23, 86], ["Logan Sargeant", "US", 2, 72]]],
+    ["rb", "Visa Cash App RB F1 Team", "RB", "IT", "Honda RBPT", "Laurent Mekies", "oklch(0.65 0.12 260)", "Midfield", [["Yuki Tsunoda", "JP", 22, 83], ["Daniel Ricciardo", "AU", 3, 81]]],
+    ["sauber", "Stake F1 Team Kick Sauber", "Sauber", "CH", "Ferrari", "Alessandro Alunni Bravi", "oklch(0.75 0.2 145)", "Backmarker", [["Valtteri Bottas", "FI", 77, 83], ["Zhou Guanyu", "CN", 24, 77]]],
+    ["haas", "MoneyGram Haas F1 Team", "Haas", "US", "Ferrari", "Ayao Komatsu", "oklch(0.85 0.01 260)", "Lower midfield", [["Nico Hülkenberg", "DE", 27, 84], ["Kevin Magnussen", "DK", 20, 80]]],
+  ],
+  extraDrivers: [["Franco Colapinto", "AR", 43, 78], ["Liam Lawson", "NZ", 30, 80]],
+  transfers: [["Franco Colapinto", "williams", 16], ["Logan Sargeant", null, 16], ["Liam Lawson", "rb", 19], ["Daniel Ricciardo", null, 19]],
+  races: [
+    ["Bahrain", "Bahrain International Circuit", "BH", "2024-03-02"], ["Saudi Arabia", "Jeddah Corniche Circuit", "SA", "2024-03-09"],
+    ["Australia", "Albert Park Circuit", "AU", "2024-03-24"], ["Japan", "Suzuka International Racing Course", "JP", "2024-04-07"],
+    ["China", "Shanghai International Circuit", "CN", "2024-04-21", true], ["Miami", "Miami International Autodrome", "US", "2024-05-05", true],
+    ["Emilia Romagna", "Autodromo Enzo e Dino Ferrari", "IT", "2024-05-19"], ["Monaco", "Circuit de Monaco", "MC", "2024-05-26"],
+    ["Canada", "Circuit Gilles Villeneuve", "CA", "2024-06-09"], ["Spain", "Circuit de Barcelona-Catalunya", "ES", "2024-06-23"],
+    ["Austria", "Red Bull Ring", "AT", "2024-06-30", true], ["Great Britain", "Silverstone Circuit", "GB", "2024-07-07"],
+    ["Hungary", "Hungaroring", "HU", "2024-07-21"], ["Belgium", "Circuit de Spa-Francorchamps", "BE", "2024-07-28"],
+    ["Netherlands", "Circuit Zandvoort", "NL", "2024-08-25"], ["Italy", "Autodromo Nazionale Monza", "IT", "2024-09-01"],
+    ["Azerbaijan", "Baku City Circuit", "AZ", "2024-09-15"], ["Singapore", "Marina Bay Street Circuit", "SG", "2024-09-22"],
+    ["United States", "Circuit of the Americas", "US", "2024-10-20", true], ["Mexico City", "Autódromo Hermanos Rodríguez", "MX", "2024-10-27"],
+    ["São Paulo", "Autódromo José Carlos Pace (Interlagos)", "BR", "2024-11-03", true], ["Las Vegas", "Las Vegas Strip Circuit", "US", "2024-11-23"],
+    ["Qatar", "Lusail International Circuit", "QA", "2024-12-01", true], ["Abu Dhabi", "Yas Marina Circuit", "AE", "2024-12-08"],
+  ],
+};
