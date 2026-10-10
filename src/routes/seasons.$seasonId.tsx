@@ -1,4 +1,4 @@
-import { Dices, createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { Dices, BarChart3, CalendarDays, Flag, Image, LayoutGrid, Repeat, Settings, Shield, Trophy, Users, ChevronLeft } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
 
