@@ -11,7 +11,7 @@ export const DRIVER_RATING_KEYS: [keyof DriverRatings, string][] = [
 ];
 
 export const TEAM_PRESETS: Record<string, number> = {
-  Dominant: 96, "Front-runner": 91, "Upper midfield": 86, Midfield: 82, "Lower midfield": 77, Backmarker: 70,
+  Dominant: 95, "Front-runner": 91, "Upper midfield": 86, Midfield: 82, "Lower midfield": 77, Backmarker: 70,
 };
 export const TIER_NAMES = Object.keys(TEAM_PRESETS);
 
@@ -115,7 +115,7 @@ function paceScore(s: Season, driverId: string, teamId: string, round: number, c
   const carW = car + w * (t.wet - 80) * 0.3 + (kind === "race" ? (t.tires - 80) * (c.degradation / 100) * 0.3 : 0);
   const ti = st.teamInfluence / 100, di = st.driverInfluence / 100;
   const base = (carW * ti + drv * di) / Math.max(0.01, ti + di);
-  const noise = gauss() * (st.randomness / 50) * (1.2 - d.consistency / 200) * (1 + w * 0.6) * (kind === "race" ? 2.6 : 1);
+  const noise = gauss() * 1.6 * (st.randomness / 50) * (1.2 - d.consistency / 200) * (1 + w * 0.6) * (kind === "race" ? 1.8 : 1);
   return base + form * 0.4 + noise;
 }
 
