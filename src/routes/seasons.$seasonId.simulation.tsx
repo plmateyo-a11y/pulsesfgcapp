@@ -85,21 +85,21 @@ function Weekend({ season, st, setSt }: { season: Season; st: SimSettings; setSt
   const parseT = (t: string) => { const [m, s] = t.split(":"); return +m * 60 + +s; };
   return (
     <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
-      <aside className="space-y-4 text-sm">
+      <aside className="min-w-0 space-y-4 text-sm">
         <div className="panel grid gap-3 p-3">
           <div className="eyebrow">Race</div>
-          <select className="field" value={raceId} onChange={(e) => { setRaceId(e.target.value); setCond(null); setLog(null); }}>
+          <select className="field w-full" value={raceId} onChange={(e) => { setRaceId(e.target.value); setCond(null); setLog(null); }}>
             {races.map((r) => <option key={r.id} value={r.id}>R{pad2(season.races.indexOf(r) + 1)} {r.name}{isRaceDone(r) ? " ✓" : ""}</option>)}</select>
           <div className="eyebrow">Conditions</div>
-          <div className="flex gap-1">{(["dry", "wet", "mixed"] as const).map((w) => <button key={w} className={`btn btn-sm flex-1 capitalize ${c.weather === w ? "btn-primary" : ""}`} onClick={() => setC({ weather: w })}>{w}</button>)}</div>
+          <div className="flex gap-1">{(["dry", "wet", "mixed"] as const).map((w) => <button key={w} className={`btn btn-sm min-w-0 flex-1 px-1 capitalize ${c.weather === w ? "btn-primary" : ""}`} onClick={() => setC({ weather: w })}>{w}</button>)}</div>
           <div className="eyebrow">Track characteristics</div>
-          <div className="flex gap-1">{(["high", "medium", "low"] as const).map((w) => <button key={w} className={`btn btn-sm flex-1 capitalize ${c.speed === w ? "btn-primary" : ""}`} onClick={() => setC({ speed: w })}>{w} speed</button>)}</div>
+          <div className="flex gap-1">{(["high", "medium", "low"] as const).map((w) => <button key={w} className={`btn btn-sm min-w-0 flex-1 px-1 capitalize ${c.speed === w ? "btn-primary" : ""}`} onClick={() => setC({ speed: w })}>{w}</button>)}</div>
           <Slider label="Overtaking difficulty" v={c.overtaking} on={(overtaking) => setC({ overtaking })} />
           <Slider label="Tire degradation" v={c.degradation} on={(degradation) => setC({ degradation })} />
           <Slider label="Track evolution" v={c.evolution} on={(evolution) => setC({ evolution })} />
           <div className="flex gap-2">
-            <label className="grid flex-1 gap-1 text-xs"><span className="text-muted-foreground">Base lap (s)</span><input className="field num" type="number" value={c.baseLap} onChange={(e) => setC({ baseLap: +e.target.value || 80 })} /></label>
-            <label className="grid flex-1 gap-1 text-xs"><span className="text-muted-foreground">Laps</span><input className="field num" type="number" value={c.laps} onChange={(e) => setC({ laps: +e.target.value || 1 })} /></label>
+            <label className="grid flex-1 gap-1 text-xs"><span className="text-muted-foreground">Base lap (s)</span><input className="field num w-full" type="number" value={c.baseLap} onChange={(e) => setC({ baseLap: +e.target.value || 80 })} /></label>
+            <label className="grid flex-1 gap-1 text-xs"><span className="text-muted-foreground">Laps</span><input className="field num w-full" type="number" value={c.laps} onChange={(e) => setC({ laps: +e.target.value || 1 })} /></label>
           </div>
         </div>
         <SettingsPanel st={st} setSt={setSt} />
@@ -173,7 +173,7 @@ function SeasonSim({ season, st, setSt }: { season: Season; st: SimSettings; set
   const name = (id?: string) => (id ? drivers[id]?.name ?? id : "—");
   return (
     <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
-      <aside className="space-y-4 text-sm"><SettingsPanel st={st} setSt={setSt} /></aside>
+      <aside className="min-w-0 space-y-4 text-sm"><SettingsPanel st={st} setSt={setSt} /></aside>
       <div className="min-w-0 space-y-4">
         <div className="panel num grid grid-cols-4 gap-3 p-3 text-center">
           {[["Races", all.length], ["Remaining", pending.length], ["Drivers", season.entries.length], ["Teams", seasonTeamIds(season).length]].map(([l, v]) => (
