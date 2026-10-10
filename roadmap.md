@@ -6,11 +6,12 @@
 - [x] Standings, statistics, CSV/JSON export
 - [x] Graphic generator from real data, templates, PNG/JPG/SVG export
 - [x] Verified the 10-point checklist end-to-end
-- [ ] Add the official 2026 calendar and grid as a reusable season template
-- [ ] Support licensed official F1 fonts in graphic previews and exports
-- [ ] Verify template creation and graphic export
-- [ ] Team/driver performance ratings + presets, form, development/upgrades
-- [ ] Qualifying/race/weekend simulation with config panel, incidents, Simulate Again
-- [ ] Season simulation (next / next 5 / to finale / all) with progress + summary
-- [ ] Season Templates page by decade with search; full historical grids 1950–2026
+- [x] Add the official 2026 calendar and grid as a reusable season template
+- [x] Support licensed official F1 fonts (user upload) in graphic previews and exports
+- [x] Verify template creation
+- [x] Team/driver performance ratings + presets, form, development/upgrades
+- [x] Qualifying/race/weekend simulation with config panel, incidents, Simulate Again
+- [x] Season simulation (next / next 5 / to finale / all) with progress + summary
+- [x] Season Templates page by decade with search (2004, 2006, 2007, 2024–2026 done)
+- [ ] Add remaining seasons 1950–2023 (regular entrants only)
 - [ ] Graphic styles 1–7 + extended customization

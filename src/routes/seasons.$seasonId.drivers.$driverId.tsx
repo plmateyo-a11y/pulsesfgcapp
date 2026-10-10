@@ -1,3 +1,4 @@
+import { formLabel } from "@/lib/f1/sim";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { ChevronLeft, Check } from "lucide-react";
@@ -34,6 +35,7 @@ function DriverProfile() {
         <div className="font-display text-7xl font-black leading-none text-muted-foreground">{d.number}</div>
         <div>
           <div className="text-3xl"><Flag code={d.nationality} /></div>
+          <div className="eyebrow mt-1">Form: <span className="text-foreground">{formLabel(season.ratings?.form[driverId])}</span></div>
           <input className="cell-input font-display text-4xl font-bold uppercase" value={d.name} onChange={(e) => set({ name: e.target.value })} />
         </div>
         <div className="ml-auto grid grid-cols-4 gap-6 text-right">

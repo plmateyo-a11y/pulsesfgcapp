@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { BarChart3, CalendarDays, Flag, Image, LayoutGrid, Repeat, Settings, Shield, Trophy, Users, ChevronLeft } from "lucide-react";
+import { Dices, BarChart3, CalendarDays, Flag, Image, LayoutGrid, Repeat, Settings, Shield, Trophy, Users, ChevronLeft } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
 
 export const Route = createFileRoute("/seasons/$seasonId")({
@@ -22,6 +22,7 @@ const TABS = [
   { to: "/seasons/$seasonId/teams", label: "Teams", icon: Shield },
   { to: "/seasons/$seasonId/standings", label: "Standings", icon: Trophy },
   { to: "/seasons/$seasonId/statistics", label: "Statistics", icon: BarChart3 },
+  { to: "/seasons/$seasonId/simulation", label: "Simulation", icon: Dices },
   { to: "/seasons/$seasonId/transfers", label: "Transfers", icon: Repeat },
   { to: "/seasons/$seasonId/graphics", label: "Graphics", icon: Image },
   { to: "/seasons/$seasonId/settings", label: "Settings", icon: Settings },

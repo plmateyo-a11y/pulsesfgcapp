@@ -16,6 +16,9 @@ export const Route = createFileRoute("/seasons/$seasonId/graphics")({
 });
 
 type Mode = "driver" | "team" | "season";
+function customFontCss(s: GraphicSettings) {
+  return s.customFont ? `@font-face{font-family:"${s.customFont.name}";src:url(${s.customFont.data});font-weight:100 900;}` : "";
+}
 const FONTS = ["Barlow Condensed", "Titillium Web", "JetBrains Mono"];
 const SIZES: [string, number, number][] = [["Portrait 4:5", 1080, 1350], ["Story 9:16", 1080, 1920], ["Square", 1080, 1080], ["Tall 2:3", 1000, 1500]];
 
@@ -96,7 +99,7 @@ function Graphics() {
     const fontEmbedCSS = await embeddedFontCss();
     const clone = node.cloneNode(true) as SVGSVGElement;
     const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
-    style.textContent = fontEmbedCSS;
+    style.textContent = fontEmbedCSS + customFontCss(s);
     clone.insertBefore(style, clone.firstChild);
     const xml = new XMLSerializer().serializeToString(clone);
     if (kind === "svg") return downloadFile(`${fname}.svg`, xml, "image/svg+xml");
@@ -154,7 +157,10 @@ function Graphics() {
             </div>
           </Group>
           <Group label="Style">
-            <select className="field w-full" value={s.font} onChange={(e) => set({ font: e.target.value })}>{FONTS.map((f) => <option key={f}>{f}</option>)}</select>
+            <select className="field w-full" value={s.font} onChange={(e) => set({ font: e.target.value })}>{[...FONTS, ...(s.customFont ? [s.customFont.name] : [])].map((f) => <option key={f}>{f}</option>)}</select>
+            <style>{customFontCss(s)}</style>
+            <Upload label="Licensed font file (e.g. Formula1 Display)" on={async (f) => { const name = f.name.replace(/\.[^.]+$/, "").replace(/[-_]/g, " "); set({ customFont: { name, data: await readFile(f) }, font: name }); }} />
+            <p className="text-[0.7rem] text-muted-foreground">The official F1 typefaces are owned by Formula One and can't be bundled. If you hold a licence, upload the .ttf/.otf/.woff file — it's used in the preview and embedded in exports. Saved with the template.</p>
             <div className="grid grid-cols-4 gap-2">
               {([["bg", "Background"], ["shape", "Shapes"], ["accent", "Accent"], ["other", "Text"], ["gold", "1st"], ["silver", "2nd"], ["bronze", "3rd"], ["dnf", "DNF"]] as const).map(([k, l]) => (
                 <label key={k} className="grid gap-1 text-center"><input type="color" className="h-7 w-full cursor-pointer rounded border bg-transparent" value={s[k]} onChange={(e) => set({ [k]: e.target.value })} /><span className="eyebrow text-[0.6rem]">{l}</span></label>))}
