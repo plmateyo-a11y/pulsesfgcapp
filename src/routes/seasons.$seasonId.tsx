@@ -1,5 +1,5 @@
 import { Dices, createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { BarChart3, CalendarDays, Flag, Image, LayoutGrid, Repeat, Settings, Shield, Trophy, Users, ChevronLeft } from "lucide-react";
+import { Dices, BarChart3, CalendarDays, Flag, Image, LayoutGrid, Repeat, Settings, Shield, Trophy, Users, ChevronLeft } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
 
 export const Route = createFileRoute("/seasons/$seasonId")({
