@@ -13,5 +13,6 @@
 - [x] Qualifying/race/weekend simulation with config panel, incidents, Simulate Again
 - [x] Season simulation (next / next 5 / to finale / all) with progress + summary
 - [x] Season Templates page by decade with search (2004, 2006, 2007, 2024–2026 done)
-- [ ] Add remaining seasons 1950–2023 (regular entrants only)
-- [ ] Graphic styles 1–7 + extended customization
+- [x] 2010–2023 seasons added
+- [ ] Add remaining seasons 1950–2009 (regular entrants only)
+- [ ] Graphic styles (4 done: classic, minimal, bars, numbered) — 3 more + extended customization
