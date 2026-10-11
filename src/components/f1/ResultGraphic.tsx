@@ -42,10 +42,14 @@ export const ResultGraphic = forwardRef<SVGSVGElement, Props>(function ResultGra
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ display: "block" }}>
       <rect width={W} height={H} fill={s.bg} />
+      {(s.style ?? "classic") === "classic" && <>
       <polygon points={`${W * 0.45},0 ${W},0 ${W},${H * 0.42} ${W * 0.12},${H * 0.42}`} fill={s.shape} opacity={0.9} transform={`skewX(-14)`} />
       <polygon points={`0,${H * 0.62} ${W * 0.62},${H} 0,${H}`} fill={s.shape} opacity={0.75} />
       <polygon points={`${W * 0.7},${H} ${W},${H * 0.55} ${W},${H}`} fill={s.shape} opacity={0.5} />
       <polygon points={`${W * 0.58},0 ${W * 0.62},0 ${W * 0.2},${H} ${W * 0.16},${H}`} fill={s.shape} opacity={0.35} />
+      </>}
+      {s.style === "bars" && <rect x={0} y={0} width={W * 0.02} height={H} fill={s.accent} />}
+      {s.style === "numbered" && <polygon points={`${W * 0.7},0 ${W},0 ${W},${H * 0.3}`} fill={s.shape} opacity={0.8} />}
       <rect x={s.yearAlign === "left" ? pad : W - pad - W * 0.12} y={pad * 0.7} width={W * 0.12} height={W * 0.012} fill={s.accent} />
 
       <text x={yearX} y={pad + yearSize * 0.85} fontFamily={font} fontWeight={900} fontSize={yearSize} fill={s.other} textAnchor={anchor} letterSpacing={-yearSize * 0.02}>{year}</text>
@@ -59,11 +63,13 @@ export const ResultGraphic = forwardRef<SVGSVGElement, Props>(function ResultGra
         const y = headerBottom + r * rowH + rowH * 0.72;
         return (
           <g key={it.key}>
+            {s.style === "bars" && <rect x={x - rowH * 0.12} y={y - rowH * 0.62} width={colW - pad * 0.3} height={rowH * 0.8} fill={s.shape} opacity={0.6} />}
             {it.flag ? (
               <image href={it.flag} x={x} y={y - rowH * 0.5} width={rowH * 0.78} height={rowH * 0.52} preserveAspectRatio="xMidYMid slice" />
             ) : (
               <rect x={x} y={y - rowH * 0.5} width={rowH * 0.78} height={rowH * 0.52} fill={s.shape} />
             )}
+            {s.style === "numbered" && <text x={x - rowH * 0.15} y={y} fontFamily={font} fontWeight={700} fontSize={rowH * 0.4} fill={s.silver} opacity={0.6} textAnchor="end">{i + 1}</text>}
             <text x={x + rowH * 1.05} y={y} fontFamily={font} fontWeight={900} fontSize={rowH * 0.7} fill={tone[it.tone]} letterSpacing={rowH * 0.01}>{it.label}</text>
           </g>
         );

@@ -117,6 +117,8 @@ export interface GraphicSettings {
   bg: string;
   shape: string;
   font: string;
+  /** Visual style: classic, minimal, bars, numbered */
+  style?: "classic" | "minimal" | "bars" | "numbered";
   accent: string;
   gold: string;
   silver: string;

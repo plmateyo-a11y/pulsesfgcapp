@@ -157,6 +157,7 @@ function Graphics() {
             </div>
           </Group>
           <Group label="Style">
+            <select className="field w-full" value={s.style ?? "classic"} onChange={(e) => set({ style: e.target.value as GraphicSettings["style"] })}>{["classic", "minimal", "bars", "numbered"].map((f) => <option key={f} value={f}>Style: {f}</option>)}</select>
             <select className="field w-full" value={s.font} onChange={(e) => set({ font: e.target.value })}>{[...FONTS, ...(s.customFont ? [s.customFont.name] : [])].map((f) => <option key={f}>{f}</option>)}</select>
             <style>{customFontCss(s)}</style>
             <Upload label="Licensed font file (e.g. Formula1 Display)" on={async (f) => { const name = f.name.replace(/\.[^.]+$/, "").replace(/[-_]/g, " "); set({ customFont: { name, data: await readFile(f) }, font: name }); }} />
