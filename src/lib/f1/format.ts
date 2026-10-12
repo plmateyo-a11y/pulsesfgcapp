@@ -1,3 +1,4 @@
+import f1FontAsset from "@/assets/F1-Bold.ttf.asset.json";
 import type { Status } from "./types";
 
 export function flag(code: string): string {
