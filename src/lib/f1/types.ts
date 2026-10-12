@@ -104,6 +104,7 @@ export interface Season {
   qualiFormat?: string;
   raceFormat?: string;
   templateYear?: number;
+  scenarios?: Scenario[];
   career?: { teamId: string; spent: number; engine?: string; log: string[] };
 }
 
@@ -141,3 +142,4 @@ export interface GraphicTemplate {
   name: string;
   settings: GraphicSettings;
 }
+export interface Scenario { id: string; name: string; preset: string; excludedRaces: string[]; excludedDrivers: string[]; noDnf: boolean; noFastestLap: boolean }
