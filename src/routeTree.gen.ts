@@ -14,6 +14,7 @@ import { Route as TemplatesRouteImport } from './routes/templates'
 import { Route as SeasonsSeasonIdRouteImport } from './routes/seasons.$seasonId'
 import { Route as SeasonsSeasonIdIndexRouteImport } from './routes/seasons.$seasonId.index'
 import { Route as SeasonsSeasonIdCalendarRouteImport } from './routes/seasons.$seasonId.calendar'
+import { Route as SeasonsSeasonIdCareerRouteImport } from './routes/seasons.$seasonId.career'
 import { Route as SeasonsSeasonIdGraphicsRouteImport } from './routes/seasons.$seasonId.graphics'
 import { Route as SeasonsSeasonIdResultsRouteImport } from './routes/seasons.$seasonId.results'
 import { Route as SeasonsSeasonIdSettingsRouteImport } from './routes/seasons.$seasonId.settings'
@@ -50,6 +51,11 @@ const SeasonsSeasonIdIndexRoute = SeasonsSeasonIdIndexRouteImport.update({
 const SeasonsSeasonIdCalendarRoute = SeasonsSeasonIdCalendarRouteImport.update({
   id: '/calendar',
   path: '/calendar',
+  getParentRoute: () => SeasonsSeasonIdRoute,
+} as any)
+const SeasonsSeasonIdCareerRoute = SeasonsSeasonIdCareerRouteImport.update({
+  id: '/career',
+  path: '/career',
   getParentRoute: () => SeasonsSeasonIdRoute,
 } as any)
 const SeasonsSeasonIdGraphicsRoute = SeasonsSeasonIdGraphicsRouteImport.update({
@@ -127,6 +133,7 @@ export interface FileRoutesByFullPath {
   '/templates': typeof TemplatesRoute
   '/seasons/$seasonId': typeof SeasonsSeasonIdRouteWithChildren
   '/seasons/$seasonId/calendar': typeof SeasonsSeasonIdCalendarRoute
+  '/seasons/$seasonId/career': typeof SeasonsSeasonIdCareerRoute
   '/seasons/$seasonId/graphics': typeof SeasonsSeasonIdGraphicsRoute
   '/seasons/$seasonId/results': typeof SeasonsSeasonIdResultsRoute
   '/seasons/$seasonId/settings': typeof SeasonsSeasonIdSettingsRoute
@@ -145,6 +152,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/templates': typeof TemplatesRoute
   '/seasons/$seasonId/calendar': typeof SeasonsSeasonIdCalendarRoute
+  '/seasons/$seasonId/career': typeof SeasonsSeasonIdCareerRoute
   '/seasons/$seasonId/graphics': typeof SeasonsSeasonIdGraphicsRoute
   '/seasons/$seasonId/results': typeof SeasonsSeasonIdResultsRoute
   '/seasons/$seasonId/settings': typeof SeasonsSeasonIdSettingsRoute
@@ -165,6 +173,7 @@ export interface FileRoutesById {
   '/templates': typeof TemplatesRoute
   '/seasons/$seasonId': typeof SeasonsSeasonIdRouteWithChildren
   '/seasons/$seasonId/calendar': typeof SeasonsSeasonIdCalendarRoute
+  '/seasons/$seasonId/career': typeof SeasonsSeasonIdCareerRoute
   '/seasons/$seasonId/graphics': typeof SeasonsSeasonIdGraphicsRoute
   '/seasons/$seasonId/results': typeof SeasonsSeasonIdResultsRoute
   '/seasons/$seasonId/settings': typeof SeasonsSeasonIdSettingsRoute
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/templates'
     | '/seasons/$seasonId'
     | '/seasons/$seasonId/calendar'
+    | '/seasons/$seasonId/career'
     | '/seasons/$seasonId/graphics'
     | '/seasons/$seasonId/results'
     | '/seasons/$seasonId/settings'
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/'
     | '/templates'
     | '/seasons/$seasonId/calendar'
+    | '/seasons/$seasonId/career'
     | '/seasons/$seasonId/graphics'
     | '/seasons/$seasonId/results'
     | '/seasons/$seasonId/settings'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/templates'
     | '/seasons/$seasonId'
     | '/seasons/$seasonId/calendar'
+    | '/seasons/$seasonId/career'
     | '/seasons/$seasonId/graphics'
     | '/seasons/$seasonId/results'
     | '/seasons/$seasonId/settings'
@@ -279,6 +291,13 @@ declare module '@tanstack/react-router' {
       path: '/calendar'
       fullPath: '/seasons/$seasonId/calendar'
       preLoaderRoute: typeof SeasonsSeasonIdCalendarRouteImport
+      parentRoute: typeof SeasonsSeasonIdRoute
+    }
+    '/seasons/$seasonId/career': {
+      id: '/seasons/$seasonId/career'
+      path: '/career'
+      fullPath: '/seasons/$seasonId/career'
+      preLoaderRoute: typeof SeasonsSeasonIdCareerRouteImport
       parentRoute: typeof SeasonsSeasonIdRoute
     }
     '/seasons/$seasonId/graphics': {
@@ -370,6 +389,7 @@ declare module '@tanstack/react-router' {
 
 interface SeasonsSeasonIdRouteChildren {
   SeasonsSeasonIdCalendarRoute: typeof SeasonsSeasonIdCalendarRoute
+  SeasonsSeasonIdCareerRoute: typeof SeasonsSeasonIdCareerRoute
   SeasonsSeasonIdGraphicsRoute: typeof SeasonsSeasonIdGraphicsRoute
   SeasonsSeasonIdResultsRoute: typeof SeasonsSeasonIdResultsRoute
   SeasonsSeasonIdSettingsRoute: typeof SeasonsSeasonIdSettingsRoute
@@ -387,6 +407,7 @@ interface SeasonsSeasonIdRouteChildren {
 
 const SeasonsSeasonIdRouteChildren: SeasonsSeasonIdRouteChildren = {
   SeasonsSeasonIdCalendarRoute: SeasonsSeasonIdCalendarRoute,
+  SeasonsSeasonIdCareerRoute: SeasonsSeasonIdCareerRoute,
   SeasonsSeasonIdGraphicsRoute: SeasonsSeasonIdGraphicsRoute,
   SeasonsSeasonIdResultsRoute: SeasonsSeasonIdResultsRoute,
   SeasonsSeasonIdSettingsRoute: SeasonsSeasonIdSettingsRoute,
