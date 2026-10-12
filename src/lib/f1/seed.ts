@@ -151,6 +151,7 @@ export const DEFAULT_GRAPHIC: GraphicSettings = {
 };
 
 export const SEED_TEMPLATES: GraphicTemplate[] = [
+  { id: "tpl-f1", name: "F1 Official", settings: { ...DEFAULT_GRAPHIC, bg: "#15151e", shape: "#1f1f2b" } },
   { id: "tpl-retro", name: "2006 Retro", settings: { ...DEFAULT_GRAPHIC } },
   { id: "tpl-modern", name: "Modern F1", settings: { ...DEFAULT_GRAPHIC, bg: "#15151e", shape: "#1f1f2b", font: "Titillium Web", accent: "#e10600", rowScale: 0.9 } },
   { id: "tpl-broadcast", name: "Broadcast", settings: { ...DEFAULT_GRAPHIC, width: 1080, height: 1920, bg: "#000000", shape: "#0b1e3a", accent: "#00a3e0", yearScale: 1.15 } },

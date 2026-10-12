@@ -66,7 +66,7 @@ export const useStudio = create<StudioState>()(
           seasons: [...st.seasons.filter((s) => s.id !== "s2006"), build2006()],
         })),
     }),
-    { name: "f1-season-studio", version: 1, skipHydration: true },
+    { name: "f1-season-studio", version: 2, skipHydration: true, migrate: (p: any) => { if (p?.templates && !p.templates.some((t: GraphicTemplate) => t.id === "tpl-f1")) p.templates = [SEED_TEMPLATES[0], ...p.templates]; return p; } },
   ),
 );
 
