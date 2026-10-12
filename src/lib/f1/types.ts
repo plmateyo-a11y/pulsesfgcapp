@@ -104,6 +104,7 @@ export interface Season {
   qualiFormat?: string;
   raceFormat?: string;
   templateYear?: number;
+  career?: { teamId: string; spent: number; engine?: string; log: string[] };
 }
 
 export interface TeamRatings { qualiPace: number; racePace: number; straight: number; cornering: number; tires: number; reliability: number; wet: number; devRate: number; upgradePotential: number }

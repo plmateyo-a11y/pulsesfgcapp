@@ -6,7 +6,7 @@ import { useStudio } from "@/lib/f1/store";
 import { PageTitle, Empty } from "@/components/f1/bits";
 import { Flag } from "@/components/f1/bits";
 import { ResultGraphic, type GraphicItem } from "@/components/f1/ResultGraphic";
-import { downloadFile, embeddedFontCss, flagDataUrl, svgToDataUrl, ordinal, uid } from "@/lib/f1/format";
+import { F1_FONT, F1_FONT_CSS, downloadFile, embeddedFontCss, flagDataUrl, svgToDataUrl, ordinal, uid } from "@/lib/f1/format";
 import { DEFAULT_GRAPHIC } from "@/lib/f1/seed";
 import type { GraphicSettings, Status } from "@/lib/f1/types";
 
@@ -19,7 +19,7 @@ type Mode = "driver" | "team" | "season";
 function customFontCss(s: GraphicSettings) {
   return s.customFont ? `@font-face{font-family:"${s.customFont.name}";src:url(${s.customFont.data});font-weight:100 900;}` : "";
 }
-const FONTS = ["Barlow Condensed", "Titillium Web", "JetBrains Mono"];
+const FONTS = [F1_FONT, "Barlow Condensed", "Titillium Web", "JetBrains Mono"];
 const SIZES: [string, number, number][] = [["Portrait 4:5", 1080, 1350], ["Story 9:16", 1080, 1920], ["Square", 1080, 1080], ["Tall 2:3", 1000, 1500]];
 
 function toneOf(pos: number | null, status: Status | null): GraphicItem["tone"] {
@@ -35,8 +35,9 @@ function Graphics() {
   const { templates, saveTemplate, deleteTemplate, upsertTeam } = useStudio();
   const [mode, setMode] = useState<Mode>("driver");
   const [target, setTarget] = useState("");
-  const [s, setS] = useState<GraphicSettings>(templates[0]?.settings ?? DEFAULT_GRAPHIC);
-  const [tplId, setTplId] = useState(templates[0]?.id ?? "");
+  const first = templates.find((t) => t.id === "tpl-f1") ?? templates[0];
+  const [s, setS] = useState<GraphicSettings>(first?.settings ?? DEFAULT_GRAPHIC);
+  const [tplId, setTplId] = useState(first?.id ?? "");
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [driverLogo, setDriverLogo] = useState<string>();
   const [title, setTitle] = useState("");
@@ -134,14 +135,14 @@ function Graphics() {
                 : stats.teamStandings.map((t) => <option key={t.id} value={t.id}>{teams[t.id]?.constructor}</option>)}</select>}
             <input className="field w-full" placeholder={`Title: ${autoTitle}`} value={title} onChange={(e) => setTitle(e.target.value)} />
           </Group>
-          <Group label="Template">
+          <Group label="Graphic preset (font, size, style, colours)">
             <div className="flex gap-1">
               <select className="field flex-1" value={tplId} onChange={(e) => { setTplId(e.target.value); const t = templates.find((x) => x.id === e.target.value); if (t) setS(t.settings); }}>
                 {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
               <button className="btn btn-sm" title="Save changes to template" onClick={() => { const t = templates.find((x) => x.id === tplId); if (t) saveTemplate({ ...t, settings: s }); }}><Save size={12} /></button>
               <button className="btn btn-sm btn-danger" title="Delete template" onClick={() => { if (templates.length > 1 && confirm("Delete template?")) { deleteTemplate(tplId); setTplId(templates[0].id); } }}><Trash2 size={12} /></button>
             </div>
-            <button className="btn btn-sm w-full justify-center" onClick={() => { const name = prompt("Template name", "Custom"); if (name) { const id = uid(); saveTemplate({ id, name, settings: s }); setTplId(id); } }}>Save as new template</button>
+            <button className="btn btn-sm w-full justify-center" onClick={() => { const name = prompt("Preset name", "My preset"); if (name) { const id = uid(); saveTemplate({ id, name, settings: s }); setTplId(id); } }}>Save current settings as new preset</button>
           </Group>
           <Group label="Layout">
             <div className="flex gap-1">{[1, 2].map((c) => <button key={c} className={`btn btn-sm flex-1 ${s.columns === c ? "btn-primary" : ""}`} onClick={() => set({ columns: c as 1 | 2 })}>{c} column{c > 1 ? "s" : ""}</button>)}</div>
@@ -159,7 +160,7 @@ function Graphics() {
           <Group label="Style">
             <select className="field w-full" value={s.style ?? "classic"} onChange={(e) => set({ style: e.target.value as GraphicSettings["style"] })}>{["classic", "minimal", "bars", "numbered"].map((f) => <option key={f} value={f}>Style: {f}</option>)}</select>
             <select className="field w-full" value={s.font} onChange={(e) => set({ font: e.target.value })}>{[...FONTS, ...(s.customFont ? [s.customFont.name] : [])].map((f) => <option key={f}>{f}</option>)}</select>
-            <style>{customFontCss(s)}</style>
+            <style>{F1_FONT_CSS + customFontCss(s)}</style>
             <Upload label="Licensed font file (e.g. Formula1 Display)" on={async (f) => { const name = f.name.replace(/\.[^.]+$/, "").replace(/[-_]/g, " "); set({ customFont: { name, data: await readFile(f) }, font: name }); }} />
             <p className="text-[0.7rem] text-muted-foreground">The official F1 typefaces are owned by Formula One and can't be bundled. If you hold a licence, upload the .ttf/.otf/.woff file — it's used in the preview and embedded in exports. Saved with the template.</p>
             <div className="grid grid-cols-4 gap-2">

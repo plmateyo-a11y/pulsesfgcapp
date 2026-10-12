@@ -145,12 +145,13 @@ export function build2006(): Season {
 }
 
 export const DEFAULT_GRAPHIC: GraphicSettings = {
-  width: 1080, height: 1350, columns: 2, bg: "#050507", shape: "#10162a", font: "Barlow Condensed",
+  width: 1080, height: 1350, columns: 2, bg: "#050507", shape: "#10162a", font: "Formula1 Bold",
   accent: "#e10600", gold: "#ffd60a", silver: "#d6d9de", bronze: "#e08a3c", dnf: "#ff3b30", other: "#f2f2f2",
-  yearScale: 1, yearAlign: "left", rowScale: 1, logoPosition: "right", watermark: true, watermarkText: "F1 SEASON STUDIO",
+  yearScale: 1, yearAlign: "left", rowScale: 1, logoPosition: "right", watermark: true, watermarkText: "F1 SEASON STUDIO", style: "classic",
 };
 
 export const SEED_TEMPLATES: GraphicTemplate[] = [
+  { id: "tpl-f1", name: "F1 Official", settings: { ...DEFAULT_GRAPHIC, bg: "#15151e", shape: "#1f1f2b" } },
   { id: "tpl-retro", name: "2006 Retro", settings: { ...DEFAULT_GRAPHIC } },
   { id: "tpl-modern", name: "Modern F1", settings: { ...DEFAULT_GRAPHIC, bg: "#15151e", shape: "#1f1f2b", font: "Titillium Web", accent: "#e10600", rowScale: 0.9 } },
   { id: "tpl-broadcast", name: "Broadcast", settings: { ...DEFAULT_GRAPHIC, width: 1080, height: 1920, bg: "#000000", shape: "#0b1e3a", accent: "#00a3e0", yearScale: 1.15 } },
