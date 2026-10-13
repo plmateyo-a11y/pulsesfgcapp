@@ -53,6 +53,8 @@ function Drivers() {
         <button className="btn btn-primary" onClick={add}><Plus size={14} /> Add to season</button>
         {tIds.length === 0 && <span className="text-xs text-muted-foreground">Tip: add teams first on the Teams page.</span>}
       </div>
+      <QuickAdd seasonId={seasonId} />
+
       {season.entries.length === 0 ? <Empty>No drivers in this season yet.</Empty> : (
         <div className="panel overflow-x-auto">
           <table className="data-table">
