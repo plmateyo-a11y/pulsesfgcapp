@@ -39,6 +39,7 @@ function Teams() {
   return (
     <div>
       <PageTitle>Teams</PageTitle>
+      <QuickTeams seasonId={seasonId} />
       <div className="panel mb-4 flex flex-wrap items-end gap-2 p-3">
         <label className="grid gap-1"><span className="eyebrow">Existing team</span>
           <select className="field" value={f.existing} onChange={(e) => setF({ ...f, existing: e.target.value })}>
