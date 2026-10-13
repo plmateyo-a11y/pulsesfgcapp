@@ -74,3 +74,37 @@ function Teams() {
     </div>
   );
 }
+
+export function QuickTeams({ seasonId }: { seasonId: string }) {
+  const { season, teams, update } = useSeasonData(seasonId);
+  const upsertTeam = useStudio((s) => s.upsertTeam);
+  const [text, setText] = useState("");
+  if (!season) return null;
+  const tIds = seasonTeamIds(season);
+  const avail = Object.values(teams).filter((t) => !tIds.includes(t.id));
+  const bulk = () => {
+    const ids: string[] = [];
+    text.split("\n").map((l) => l.split(",").map((x) => x.trim())).filter((p) => p[0]).forEach(([c, engine = "", nat = "", color = ""], i) => {
+      let t = Object.values(teams).find((x) => x.constructor.toLowerCase() === c.toLowerCase());
+      if (!t) { t = { id: uid(), constructor: c, name: c, nationality: nat.toUpperCase(), engine, principal: "", color: color || COLORS[(Object.keys(teams).length + i) % COLORS.length] }; upsertTeam(t); }
+      ids.push(t.id);
+    });
+    update((s) => ids.forEach((id) => !s.teamIds.includes(id) && s.teamIds.push(id)));
+    setText("");
+  };
+  return (
+    <div className="panel mb-4 grid gap-3 p-3 text-sm lg:grid-cols-2">
+      <div className="grid gap-2">
+        <span className="eyebrow">Quick add — one team per line</span>
+        <textarea className="field h-24 font-mono text-xs" placeholder={"Constructor, Engine, Nationality, Colour (optional)\nMcLaren, Mercedes, GB, #ff8000"} value={text} onChange={(e) => setText(e.target.value)} />
+        <button className="btn btn-sm btn-primary justify-center" onClick={bulk} disabled={!text.trim()}>Add all</button>
+      </div>
+      <div className="grid content-start gap-2">
+        <span className="eyebrow">Click to add an existing team</span>
+        <div className="flex max-h-32 flex-wrap gap-1 overflow-auto">
+          {avail.map((t) => <button key={t.id} className="btn btn-sm" onClick={() => update((s) => { s.teamIds.push(t.id); })}><span className="h-3 w-1" style={{ background: t.color }} />{t.constructor}</button>)}
+        </div>
+      </div>
+    </div>
+  );
+}
