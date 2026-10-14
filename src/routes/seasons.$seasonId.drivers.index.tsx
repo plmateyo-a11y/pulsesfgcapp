@@ -81,3 +81,38 @@ function Drivers() {
     </div>
   );
 }
+
+function QuickAdd({ seasonId }: { seasonId: string }) {
+  const { season, drivers, teams, update } = useSeasonData(seasonId);
+  const upsertDriver = useStudio((s) => s.upsertDriver);
+  const [text, setText] = useState("");
+  if (!season) return null;
+  const tIds = seasonTeamIds(season);
+  const avail = Object.values(drivers).filter((d) => !season.entries.some((e) => e.driverId === d.id));
+  const bulk = () => {
+    const rows: { id: string; teamId: string | null; number?: number }[] = [];
+    text.split("\n").map((l) => l.split(",").map((x) => x.trim())).filter((p) => p[0]).forEach(([name, nat = "", num = "", team = ""]) => {
+      let d = Object.values(drivers).find((x) => x.name.toLowerCase() === name.toLowerCase());
+      if (!d) { d = { id: uid(), name, code: name.split(" ").pop()!.slice(0, 3).toUpperCase(), nationality: nat.toUpperCase(), number: +num || 0, dob: "", bio: "" }; upsertDriver(d); }
+      const t = tIds.find((id) => teams[id]?.constructor.toLowerCase() === team.toLowerCase()) ?? null;
+      rows.push({ id: d.id, teamId: t, number: +num || undefined });
+    });
+    update((s) => rows.forEach((r) => !s.entries.some((e) => e.driverId === r.id) && s.entries.push({ driverId: r.id, teamId: r.teamId, number: r.number })));
+    setText("");
+  };
+  return (
+    <div className="panel mb-4 grid gap-3 p-3 text-sm lg:grid-cols-2">
+      <div className="grid gap-2">
+        <span className="eyebrow">Quick add — one driver per line</span>
+        <textarea className="field h-24 font-mono text-xs" placeholder={"Name, Nationality, Number, Team (optional)\nLando Norris, GB, 4, McLaren"} value={text} onChange={(e) => setText(e.target.value)} />
+        <button className="btn btn-sm btn-primary justify-center" onClick={bulk} disabled={!text.trim()}>Add all</button>
+      </div>
+      <div className="grid content-start gap-2">
+        <span className="eyebrow">Click to add an existing driver</span>
+        <div className="flex max-h-32 flex-wrap gap-1 overflow-auto">
+          {avail.map((d) => <button key={d.id} className="btn btn-sm" onClick={() => update((s) => { s.entries.push({ driverId: d.id, teamId: null }); })}>{d.name}</button>)}
+        </div>
+      </div>
+    </div>
+  );
+}
