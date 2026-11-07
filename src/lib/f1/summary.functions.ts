@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { generateResponse, GatewayError, PaymentRequiredError, RateLimitError } from "@lovable.dev/ai-gateway";
 
 export const summarizeRace = createServerFn({ method: "POST" })
-  .inputValidator((input: { facts: string }) => {
+  .validator((input: { facts: string }) => {
     if (typeof input?.facts !== "string" || !input.facts.trim() || input.facts.length > 20000) throw new Error("Invalid race data");
     return input;
   })
@@ -14,7 +14,11 @@ export const summarizeRace = createServerFn({ method: "POST" })
           "You are a Formula 1 journalist. Write a short race report (110-160 words, 2 short paragraphs, plain text, no headings or markdown). Cover the winner, the key battles and position gains/losses, notable retirements, and how the championship points changed. Use only the facts provided; never invent details.",
         input: data.facts,
       });
-      const text = (res as { output_text?: string }).output_text?.trim();
+      const text = res.output
+        .flatMap((o) => (o.type === "message" ? o.content : []))
+        .map((c) => (c.type === "output_text" ? c.text : ""))
+        .join("\n")
+        .trim();
       if (!text) return { summary: null, error: "The AI returned no text. Please try again." };
       return { summary: text, error: null };
     } catch (e) {
