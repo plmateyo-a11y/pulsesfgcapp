@@ -13,7 +13,7 @@ function buildFacts(season: Season, race: Race, round: number, names: (id: strin
   const posOf = (list: { id: string }[], id: string) => list.findIndex((x) => x.id === id) + 1;
   const lines = [`${season.year} ${race.name} (round ${round} of ${season.races.length}) at ${race.circuit}.`, "Race classification:"];
   race.results.forEach((r, i) => {
-    const pts = resultPoints(season, race, r, i, "results");
+    const pts = resultPoints(season.points, r, i);
     lines.push(`P${i + 1} ${names(r.driverId)} (${team(teamOf(season, r.driverId, round))}) grid ${r.grid ?? "?"}, ${r.status}${r.reason ? ` (${r.reason})` : ""}${r.time ? `, ${r.time}` : ""}${r.fastestLap ? ", fastest lap" : ""}, +${pts} pts`);
   });
   lines.push("Drivers' championship after this race (position, points, change):");

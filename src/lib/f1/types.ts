@@ -65,6 +65,8 @@ export interface Race {
   sprintResults: Result[];
   quali: QualiRow[];
   notes: string;
+  /** AI-written race report, stored so it survives reloads/exports. */
+  summary?: string;
 }
 
 export interface Transfer {

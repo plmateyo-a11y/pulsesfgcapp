@@ -5,6 +5,7 @@ import { useSeasonData } from "@/lib/f1/hooks";
 import { useStudio } from "@/lib/f1/store";
 import { PageTitle, TeamTag, Empty } from "@/components/f1/bits";
 import { Flag } from "@/components/f1/bits";
+import { RaceSummary } from "@/components/f1/RaceSummary";
 import { flag, pad2, resultClass } from "@/lib/f1/format";
 import { gridFromQuali, lineup, resultPoints, syncGrid, teamOf } from "@/lib/f1/compute";
 import { STATUSES, type Race, type Result, type Season, type Status } from "@/lib/f1/types";
@@ -30,6 +31,7 @@ function RacePage() {
         <span className="num mr-3 text-muted-foreground">R{pad2(round)}</span><Flag code={race.country} /> {race.name}
         <span className="ml-3 text-sm font-normal normal-case text-muted-foreground">{race.circuit} {race.date && `· ${race.date}`}</span>
       </PageTitle>
+      <RaceSummary season={season} race={race} round={round} onSave={(s) => updateRace(raceId, (r) => { r.summary = s; })} />
       <div className="mb-3 flex gap-1 border-b">
         {(["results", ...(race.sprint ? ["sprintResults"] : []), "quali"] as Tab[]).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`border-b-2 px-3 py-2 text-sm ${tab === t ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
