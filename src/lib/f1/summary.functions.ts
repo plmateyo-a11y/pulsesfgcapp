@@ -9,7 +9,7 @@ export const summarizeRace = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     try {
       const res = await generateResponse({
-        model: "openai/gpt-6-astra",
+        model: "openai/gpt-5.6-luna",
         instructions:
           "You are a Formula 1 journalist. Write a short race report (110-160 words, 2 short paragraphs, plain text, no headings or markdown). Cover the winner, the key battles and position gains/losses, notable retirements, and how the championship points changed. Use only the facts provided; never invent details.",
         input: data.facts,
