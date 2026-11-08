@@ -45,7 +45,7 @@ function SeasonLayout() {
   const cl = stats.completed ? stats.teamStandings[0] : undefined;
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <aside className="border-b md:sticky md:top-0 md:h-screen md:w-52 md:shrink-0 md:border-b-0 md:border-r">
+      <aside className="glass-bar z-10 border-b md:sticky md:top-0 md:h-screen md:w-52 md:shrink-0 md:border-b-0 md:border-r">
         <Link to="/" className="flex items-center gap-1 px-4 py-4 text-xs text-muted-foreground hover:text-foreground">
           <ChevronLeft size={14} /> <span className="font-display text-sm font-bold uppercase tracking-widest">F1 Season Studio</span>
         </Link>
@@ -58,7 +58,7 @@ function SeasonLayout() {
         </nav>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="flex flex-wrap items-end gap-x-10 gap-y-3 border-b px-6 py-5">
+        <header className="glass-bar sticky top-0 z-10 flex flex-wrap items-end gap-x-10 gap-y-3 border-b px-6 py-5">
           <div>
             <div className="font-display text-5xl font-black leading-none">{season.year}</div>
             {season.name && <div className="mt-1 text-sm text-muted-foreground">{season.name}</div>}
