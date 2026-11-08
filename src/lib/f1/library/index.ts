@@ -6,10 +6,11 @@ import { build2006, SEED_DRIVERS, SEED_TEAMS } from "../seed";
 import type { SeasonTemplate, TplDriver } from "./types";
 import { T2024, T2025, T2026 } from "./data-modern";
 import { T2004, T2007 } from "./data-2000s";
+import * as N from "./data-1990s-b";
 import * as M from "./data-2010s";
 
 /** Add a season by appending its definition here — the browser and builder pick it up automatically. */
-export const LIBRARY: SeasonTemplate[] = [T2026, T2025, T2024, M.T2023, M.T2022, M.T2021, M.T2020, M.T2019, M.T2018, M.T2017, M.T2016, M.T2015, M.T2014, M.T2013, M.T2012, M.T2011, M.T2010, T2007, T2004];
+export const LIBRARY: SeasonTemplate[] = [T2026, T2025, T2024, M.T2023, M.T2022, M.T2021, M.T2020, M.T2019, M.T2018, M.T2017, M.T2016, M.T2015, M.T2014, M.T2013, M.T2012, M.T2011, M.T2010, T2007, T2004, N.T2003, N.T2002, N.T2001, N.T2000, N.T1999, N.T1998, N.T1997];
 
 export const DECADES = ["1950", "1960", "1970", "1980", "1990", "2000", "2010", "2020"];
 
