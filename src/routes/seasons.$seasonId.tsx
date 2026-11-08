@@ -49,7 +49,7 @@ function SeasonLayout() {
         <Link to="/" className="flex items-center gap-1 px-4 py-4 text-xs text-muted-foreground hover:text-foreground">
           <ChevronLeft size={14} /> <span className="font-display text-sm font-bold uppercase tracking-widest">F1 Season Studio</span>
         </Link>
-        <nav className="flex overflow-x-auto md:flex-col">
+        <nav className="flex gap-0.5 overflow-x-auto px-2 pb-2 md:flex-col">
           {TABS.map((t) => (
             <Link key={t.to} to={t.to} params={{ seasonId }} activeOptions={{ exact: "exact" in t }} className="tab-link">
               <t.icon size={14} /> {t.label}
