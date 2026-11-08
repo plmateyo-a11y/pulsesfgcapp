@@ -42,7 +42,13 @@
 }
 
 :root {
-  --radius: 0.25rem;
+  --radius: 0.6rem;
+  --glass: oklch(0.2 0.01 285 / 0.55);
+  --glass-strong: oklch(0.22 0.01 285 / 0.75);
+  --glass-border: oklch(1 0 0 / 0.08);
+  --glass-highlight: oklch(1 0 0 / 0.06);
+  --shadow-soft: 0 10px 30px -12px oklch(0 0 0 / 0.6), 0 1px 0 0 var(--glass-highlight) inset;
+  --shadow-glow: 0 6px 20px -6px color-mix(in oklab, var(--primary) 55%, transparent);
   --background: oklch(0.135 0.008 285);
   --foreground: oklch(0.96 0.003 285);
   --card: oklch(0.165 0.008 285);
@@ -77,6 +83,10 @@
   html { color-scheme: dark; }
   body {
     background-color: var(--color-background);
+    background-image:
+      radial-gradient(1200px 600px at 85% -10%, color-mix(in oklab, var(--primary) 14%, transparent), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, oklch(0.5 0.1 250 / 0.12), transparent 60%);
+    background-attachment: fixed; min-height: 100vh;
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -91,13 +101,18 @@
     font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase;
     color: var(--muted-foreground); font-weight: 600;
   }
-  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
-  .field {
-    background: var(--background); border: 1px solid var(--input); border-radius: var(--radius);
-    padding: 0.35rem 0.55rem; font-size: 0.85rem; color: var(--foreground); outline: none;
-    transition: border-color 120ms;
+  .panel {
+    background: var(--glass); border: 1px solid var(--glass-border); border-radius: calc(var(--radius) + 4px);
+    backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+    box-shadow: var(--shadow-soft);
   }
-  .field:focus { border-color: var(--ring); }
+  .glass-bar { background: var(--glass-strong); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); border-color: var(--glass-border); }
+  .field {
+    background: oklch(0.12 0.008 285 / 0.6); border: 1px solid var(--glass-border); border-radius: var(--radius);
+    padding: 0.4rem 0.65rem; font-size: 0.85rem; color: var(--foreground); outline: none;
+    transition: border-color 150ms, box-shadow 150ms;
+  }
+  .field:focus { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 25%, transparent); }
   .cell-input {
     background: transparent; border: 1px solid transparent; border-radius: var(--radius);
     padding: 0.15rem 0.35rem; width: 100%; color: inherit; outline: none; font: inherit;
@@ -107,12 +122,14 @@
   .btn {
     display: inline-flex; align-items: center; gap: 0.4rem; border-radius: var(--radius);
     padding: 0.42rem 0.8rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em;
-    border: 1px solid var(--border); background: var(--secondary); color: var(--foreground);
-    transition: background 120ms, border-color 120ms, transform 80ms; cursor: pointer; white-space: nowrap;
+    border: 1px solid var(--glass-border); background: oklch(1 0 0 / 0.05); color: var(--foreground);
+    box-shadow: 0 1px 0 0 var(--glass-highlight) inset;
+    transition: background 150ms, border-color 150ms, box-shadow 150ms, transform 80ms; cursor: pointer; white-space: nowrap;
   }
-  .btn:hover { background: var(--accent); border-color: var(--input); }
+  .btn:hover { background: oklch(1 0 0 / 0.1); border-color: oklch(1 0 0 / 0.16); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn:active { transform: translateY(1px); }
-  .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+  .btn-primary { background: linear-gradient(180deg, color-mix(in oklab, var(--primary) 90%, white), var(--primary)); border-color: transparent; color: var(--primary-foreground); box-shadow: var(--shadow-glow), 0 1px 0 0 oklch(1 0 0 / 0.2) inset; }
   .btn-primary:hover { background: color-mix(in oklab, var(--primary) 85%, white); border-color: transparent; }
   .btn-ghost { background: transparent; border-color: transparent; color: var(--muted-foreground); }
   .btn-ghost:hover { color: var(--foreground); background: var(--accent); }
@@ -122,7 +139,7 @@
   .data-table th {
     text-align: left; font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase;
     color: var(--muted-foreground); font-weight: 600; padding: 0.5rem 0.6rem;
-    border-bottom: 1px solid var(--border); white-space: nowrap; background: var(--panel);
+    border-bottom: 1px solid var(--border); white-space: nowrap; background: var(--glass-strong); backdrop-filter: blur(10px);
     position: sticky; top: 0;
   }
   .data-table td { padding: 0.38rem 0.6rem; border-bottom: 1px solid color-mix(in oklab, var(--border) 60%, transparent); white-space: nowrap; }
@@ -132,11 +149,11 @@
   .data-table .c { text-align: center; }
   .tab-link {
     display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.75rem; font-size: 0.82rem;
-    color: var(--muted-foreground); border-left: 2px solid transparent; transition: color 120ms, background 120ms;
+    color: var(--muted-foreground); border-left: 2px solid transparent; border-radius: var(--radius); transition: color 150ms, background 150ms;
     white-space: nowrap;
   }
   .tab-link:hover { color: var(--foreground); background: var(--accent); }
-  .tab-link[data-status="active"] { color: var(--foreground); border-left-color: var(--primary); background: var(--accent); }
+  .tab-link[data-status="active"] { color: var(--foreground); border-left-color: var(--primary); background: linear-gradient(90deg, color-mix(in oklab, var(--primary) 18%, transparent), oklch(1 0 0 / 0.04)); }
   .team-bar { display: inline-block; width: 3px; height: 0.95rem; border-radius: 1px; vertical-align: middle; }
   .res-win { color: var(--gold); font-weight: 700; }
   .res-podium { color: var(--bronze); font-weight: 600; }
