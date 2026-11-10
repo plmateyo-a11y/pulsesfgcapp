@@ -5,6 +5,8 @@ import { useSeasonData } from "@/lib/f1/hooks";
 import { PageTitle, Empty, Flag } from "@/components/f1/bits";
 import { computeSeason, isRaceDone, teamOf } from "@/lib/f1/compute";
 import type { Season } from "@/lib/f1/types";
+import { roundMomentum } from "@/lib/f1/momentum";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/seasons/$seasonId/battle")({
   head: () => ({
@@ -71,7 +73,8 @@ function Battle() {
   if (!season || !stats) return null;
   if (!snaps.length) return <div><PageTitle>Championship battle</PageTitle><Empty>No completed races yet. Enter or simulate results to see the title fight unfold.</Empty></div>;
 
-  const snap = snaps[idx];
+  const snap = snaps[Math.max(0, Math.min(idx, snaps.length - 1))];
+  const story = roundMomentum(season, snap.round);
   const prev = snaps[idx - 1];
   const final = snaps[snaps.length - 1];
   const rows = kind === "drivers" ? snap.drivers : snap.teams;
@@ -115,7 +118,7 @@ function Battle() {
     });
     return s;
   })();
-  const sa = stats.drivers[dA], sb = stats.drivers[dB];
+  const sa = story.after.drivers[dA], sb = story.after.drivers[dB];
 
   return (
     <div className="space-y-6">
@@ -127,6 +130,15 @@ function Battle() {
         <Stat l="Points still available" v={`${rem}`} />
         <Stat l="Title decided" v={clinch ? `R${clinch.round} · ${clinch.name.replace(" Grand Prix", "")}` : "Still open"} />
       </div>
+
+      <section className="border-y py-4" aria-label="Round highlights">
+        <div className="eyebrow mb-3">Round {snap.round} · Momentum</div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div><div className="text-xs text-muted-foreground">Biggest points haul</div><div className="font-display text-xl">{story.scorer ? drivers[story.scorer.id]?.name : "—"}</div><div className="num text-gold">+{story.scorer?.gained ?? 0} pts</div></div>
+          <div><div className="text-xs text-muted-foreground">Biggest championship climb</div><div className="font-display text-xl">{story.mover ? drivers[story.mover.id]?.name : "—"}</div><div className="num text-points">{story.mover ? `▲ ${story.mover.moved} positions` : "No position gains"}</div></div>
+          <div><div className="text-xs text-muted-foreground">Championship lead</div><div className="font-display text-xl">{drivers[story.after.driverStandings[0]?.id]?.name ?? "—"}</div><div className={story.newLeader ? "text-gold text-xs" : "text-muted-foreground text-xs"}>{story.newLeader ? "New leader this round" : "Leader after this round"}</div></div>
+        </div>
+      </section>
 
       <section className="panel p-3">
         <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -153,10 +165,10 @@ function Battle() {
       <section className="panel p-3">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <div className="eyebrow">Season replay</div>
-          <button className="btn btn-sm" onClick={() => { setPlaying(false); setAt(Math.max(0, idx - 1)); }}><SkipBack size={12} /></button>
-          <button className="btn btn-sm btn-primary" onClick={() => { if (!playing && idx >= snaps.length - 1) setAt(0); setPlaying(!playing); }}>{playing ? <Pause size={12} /> : <Play size={12} />} {playing ? "Pause" : "Play"}</button>
-          <button className="btn btn-sm" onClick={() => { setPlaying(false); setAt(Math.min(snaps.length - 1, idx + 1)); }}><SkipForward size={12} /></button>
-          <input type="range" min={0} max={snaps.length - 1} value={idx} onChange={(e) => { setPlaying(false); setAt(+e.target.value); }} className="accent-primary flex-1" />
+          <Button size="icon" variant="outline" aria-label="Previous round" title="Previous round" onClick={() => { setPlaying(false); setAt(Math.max(0, idx - 1)); }}><SkipBack /></Button>
+          <Button size="sm" onClick={() => { if (!playing && idx >= snaps.length - 1) setAt(0); setPlaying(!playing); }}>{playing ? <Pause /> : <Play />} {playing ? "Pause" : "Play"}</Button>
+          <Button size="icon" variant="outline" aria-label="Next round" title="Next round" onClick={() => { setPlaying(false); setAt(Math.min(snaps.length - 1, idx + 1)); }}><SkipForward /></Button>
+          <input aria-label="Replay round" type="range" min={0} max={snaps.length - 1} value={idx} onChange={(e) => { setPlaying(false); setAt(+e.target.value); }} className="accent-primary min-w-24 flex-1" />
           <span className="font-display text-lg uppercase"><Flag code={snap.country} /> R{snap.round} · {snap.name}</span>
         </div>
         <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
@@ -200,8 +212,8 @@ function Battle() {
               ["Championship position", snap.drivers.findIndex((d) => d.id === dA) + 1, snap.drivers.findIndex((d) => d.id === dB) + 1],
               ["Finished ahead", h2h.aheadA, h2h.aheadB],
               ["Out-qualified", h2h.qA, h2h.qB],
-              ["Wins (season)", sa?.wins ?? 0, sb?.wins ?? 0],
-              ["Podiums (season)", sa?.podiums ?? 0, sb?.podiums ?? 0],
+              ["Wins", sa?.wins ?? 0, sb?.wins ?? 0],
+              ["Podiums", sa?.podiums ?? 0, sb?.podiums ?? 0],
             ] as [string, number, number][]).map(([l, va, vb]) => {
               const lowBetter = l.startsWith("Championship");
               const wa = lowBetter ? va < vb : va > vb, wb = lowBetter ? vb < va : vb > va;

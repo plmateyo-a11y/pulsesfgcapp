@@ -8,8 +8,7 @@ export const Route = createFileRoute("/seasons/$seasonId")({
       { title: "Season — F1 Season Studio" },
       { name: "description", content: "Edit races, results, drivers and teams for this Formula 1 season." },
       { property: "og:title", content: "Season — F1 Season Studio" },
-      { property: "og:description", content: "Edit races, results, drivers and teams for this Formula 1 season." },
-    ],
+      { property: "og:description", content: "Edit races, results, drivers and teams for this Formula 1 season." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }],
   }),
   component: SeasonLayout,
 });

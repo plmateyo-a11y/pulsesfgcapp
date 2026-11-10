@@ -9,7 +9,7 @@ import { flag, uid } from "@/lib/f1/format";
 import { lineup, seasonTeamIds } from "@/lib/f1/compute";
 
 export const Route = createFileRoute("/seasons/$seasonId/teams/")({
-  head: () => ({ meta: [{ title: "Teams — F1 Season Studio" }, { name: "description", content: "Season teams and constructor database." }] }),
+  head: () => ({ meta: [{ title: "Teams — F1 Season Studio" }, { name: "description", content: "Season teams and constructor database." }, { property: "og:title", content: "Teams — F1 Season Studio" }, { property: "og:description", content: "Season teams and constructor database." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Teams,
 });
 

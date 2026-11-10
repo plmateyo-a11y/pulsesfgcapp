@@ -14,7 +14,9 @@
 - [x] Season simulation (next / next 5 / to finale / all) with progress + summary
 - [x] Season Templates page by decade with search (2004, 2006, 2007, 2024–2026 done)
 - [x] 2010–2023 seasons added
-- [x] Add 1990–2003 seasons
+- [x] Add 1997–2003 seasons
+- [x] Complete 1990–1996 grids and calendars; verify template creation
+- [x] Add championship momentum highlights and verify replay
 - [ ] Add remaining seasons 1950–1989, 2005, 2008, 2009 (regular entrants only)
 - [ ] Graphic styles (4 done: classic, minimal, bars, numbered) — 3 more + extended customization
 - [x] Modern glassy UI refresh

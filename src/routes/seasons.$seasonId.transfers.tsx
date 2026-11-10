@@ -8,7 +8,7 @@ import { seasonTeamIds, teamOf } from "@/lib/f1/compute";
 import { uid } from "@/lib/f1/format";
 
 export const Route = createFileRoute("/seasons/$seasonId/transfers")({
-  head: () => ({ meta: [{ title: "Transfers — F1 Season Studio" }, { name: "description", content: "Move drivers between teams from any round." }] }),
+  head: () => ({ meta: [{ title: "Transfers — F1 Season Studio" }, { name: "description", content: "Move drivers between teams from any round." }, { property: "og:title", content: "Transfers — F1 Season Studio" }, { property: "og:description", content: "Move drivers between teams from any round." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Transfers,
 });
 

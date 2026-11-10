@@ -10,7 +10,7 @@ import { teamCareer } from "@/lib/f1/career";
 import type { Team } from "@/lib/f1/types";
 
 export const Route = createFileRoute("/seasons/$seasonId/teams/$teamId")({
-  head: () => ({ meta: [{ title: "Team profile — F1 Season Studio" }, { name: "description", content: "Team profile, statistics and history across seasons." }] }),
+  head: () => ({ meta: [{ title: "Team profile — F1 Season Studio" }, { name: "description", content: "Team profile, statistics and history across seasons." }, { property: "og:title", content: "Team profile — F1 Season Studio" }, { property: "og:description", content: "Team profile, statistics and history across seasons." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: TeamProfile,
 });
 

@@ -81,6 +81,8 @@ export interface Transfer {
 
 export interface PointsSystem {
   preset: string;
+  /** Optional driver-only dropped-score rule; constructors still count all results. */
+  bestResults?: number;
   race: number[];
   sprint: number[];
   fastestLap: number;
