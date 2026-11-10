@@ -18,3 +18,5 @@
 - tsconfig strict index/optional flags are disabled for ergonomic record access.
 - Season templates live as data in `src/lib/f1/library/` (one `SeasonTemplate` per year, registered in `LIBRARY`); building one always produces a fresh season copy and reuses existing drivers/teams by name/id so careers link — templates themselves are never mutated.
 - Simulation ratings, form and upgrades are season-scoped fields on `Season` (`src/lib/f1/sim.ts`), so alternate-history edits never leak across seasons.
+- New historical templates use season-specific team IDs so shared team records cannot overwrite historical entrants or engines.
+- Championship momentum is computed from round-limited raw results, keeping highlights and comparisons aligned with replay.
