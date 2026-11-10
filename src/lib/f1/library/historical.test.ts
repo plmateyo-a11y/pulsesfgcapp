@@ -1,8 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { LIBRARY, buildTemplate } from "./index";
-import { teamOf } from "../compute";
+import { computeSeason, teamOf } from "../compute";
+import { build2006 } from "../seed";
 
 describe("1990–1996 season templates", () => {
+  it("counts only the best eleven driver scores for 1990, but all constructor scores", () => {
+    const season = build2006();
+    season.points = { ...season.points, bestResults: 11, race: [9, 6, 4, 3, 2, 1] };
+    season.races = season.races.slice(0, 12);
+    const winner = season.races[0].results[0];
+    season.races.forEach((race) => { race.results = [{ ...winner, pointsOverride: null }]; race.sprint = false; });
+    const stats = computeSeason(season);
+    expect(stats.drivers[winner.driverId].points).toBe(99);
+    expect(stats.teamStandings[0].points).toBe(108);
+  });
   for (const year of [1990, 1991, 1992, 1993, 1994, 1995, 1996]) {
     it(`builds a complete independent ${year} season`, () => {
       const template = LIBRARY.find((t) => t.year === year);
@@ -11,6 +22,7 @@ describe("1990–1996 season templates", () => {
       const b = buildTemplate(template, {}, {});
       expect(a.season.races).toHaveLength(year === 1995 ? 17 : 16);
       expect(a.season.points.race).toEqual(year === 1990 ? [9, 6, 4, 3, 2, 1] : [10, 6, 4, 3, 2, 1]);
+      expect(a.season.points.bestResults).toBe(year === 1990 ? 11 : undefined);
       expect(a.season.id).not.toBe(b.season.id);
       expect(a.season.races[0].id).not.toBe(b.season.races[0].id);
       const ids = new Set(a.season.entries.map((e) => e.driverId));

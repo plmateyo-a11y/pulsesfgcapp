@@ -58,7 +58,7 @@ export function buildTemplate(t: SeasonTemplate, existingDrivers: Record<string,
     races: t.races.map(([name, circuit, country, date, sprint, cancelled]) => ({
       id: uid(), name, circuit, country, date, sprint: !!sprint, status: cancelled ? "cancelled" : "scheduled", results: [], sprintResults: [], quali: [], notes: cancelled ? "Cancelled" : "",
     })),
-    points: structuredClone(POINTS_PRESETS[t.points] ?? POINTS_PRESETS["Modern F1"]),
+    points: { ...structuredClone(POINTS_PRESETS[t.points] ?? POINTS_PRESETS["Modern F1"]), ...(t.year === 1990 ? { bestResults: 11 } : {}) },
     notes: `Official ${t.year} grid and calendar. Qualifying: ${t.qualiFormat}. Race: ${t.raceFormat}.`,
     createdAt: Date.now(), ratings, qualiFormat: t.qualiFormat, raceFormat: t.raceFormat, templateYear: t.year,
   };

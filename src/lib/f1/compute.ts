@@ -233,6 +233,9 @@ export function computeSeason(season: Season): SeasonStats {
   });
 
   Object.values(drivers).forEach((d) => {
+    if (season.points.bestResults && season.points.bestResults > 0) {
+      d.points = d.history.map((h) => h.points).sort((a, b) => b - a).slice(0, season.points.bestResults).reduce((sum, p) => sum + p, 0);
+    }
     if (d.finishes.length) {
       d.best = Math.min(...d.finishes);
       d.worst = Math.max(...d.finishes);

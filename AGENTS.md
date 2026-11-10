@@ -20,3 +20,4 @@
 - Simulation ratings, form and upgrades are season-scoped fields on `Season` (`src/lib/f1/sim.ts`), so alternate-history edits never leak across seasons.
 - New historical templates use season-specific team IDs so shared team records cannot overwrite historical entrants or engines.
 - Championship momentum is computed from round-limited raw results, keeping highlights and comparisons aligned with replay.
+- Optional dropped-score rules apply to driver championship totals only; constructor totals retain all race scores.
