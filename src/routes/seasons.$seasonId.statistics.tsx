@@ -6,7 +6,7 @@ import { downloadFile, fmt1, pct, toCsv } from "@/lib/f1/format";
 import type { DriverStat, TeamStat } from "@/lib/f1/compute";
 
 export const Route = createFileRoute("/seasons/$seasonId/statistics")({
-  head: () => ({ meta: [{ title: "Statistics — F1 Season Studio" }, { name: "description", content: "Detailed driver, team and season statistics." }] }),
+  head: () => ({ meta: [{ title: "Statistics — F1 Season Studio" }, { name: "description", content: "Detailed driver, team and season statistics." }, { property: "og:title", content: "Statistics — F1 Season Studio" }, { property: "og:description", content: "Detailed driver, team and season statistics." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Statistics,
 });
 

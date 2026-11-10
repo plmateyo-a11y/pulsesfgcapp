@@ -13,7 +13,7 @@ import {
 import type { Season } from "@/lib/f1/types";
 
 export const Route = createFileRoute("/seasons/$seasonId/simulation")({
-  head: () => ({ meta: [{ title: "Simulation — F1 Season Studio" }, { name: "description", content: "Performance ratings, race weekend and full-season simulation." }] }),
+  head: () => ({ meta: [{ title: "Simulation — F1 Season Studio" }, { name: "description", content: "Performance ratings, race weekend and full-season simulation." }, { property: "og:title", content: "Simulation — F1 Season Studio" }, { property: "og:description", content: "Performance ratings, race weekend and full-season simulation." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: SimulationPage,
 });
 

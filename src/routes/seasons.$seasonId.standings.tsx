@@ -5,7 +5,7 @@ import { Flag } from "@/components/f1/bits";
 import { flag } from "@/lib/f1/format";
 
 export const Route = createFileRoute("/seasons/$seasonId/standings")({
-  head: () => ({ meta: [{ title: "Standings — F1 Season Studio" }, { name: "description", content: "Drivers' and constructors' championship standings." }] }),
+  head: () => ({ meta: [{ title: "Standings — F1 Season Studio" }, { name: "description", content: "Drivers' and constructors' championship standings." }, { property: "og:title", content: "Standings — F1 Season Studio" }, { property: "og:description", content: "Drivers' and constructors' championship standings." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Standings,
 });
 

@@ -11,7 +11,7 @@ import { DEFAULT_GRAPHIC } from "@/lib/f1/seed";
 import type { GraphicSettings, Status } from "@/lib/f1/types";
 
 export const Route = createFileRoute("/seasons/$seasonId/graphics")({
-  head: () => ({ meta: [{ title: "Result graphics — F1 Season Studio" }, { name: "description", content: "Generate portrait result graphics from season data." }] }),
+  head: () => ({ meta: [{ title: "Result graphics — F1 Season Studio" }, { name: "description", content: "Generate portrait result graphics from season data." }, { property: "og:title", content: "Result graphics — F1 Season Studio" }, { property: "og:description", content: "Generate portrait result graphics from season data." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Graphics,
 });
 

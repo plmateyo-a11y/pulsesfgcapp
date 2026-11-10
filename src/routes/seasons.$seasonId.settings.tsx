@@ -8,7 +8,7 @@ import { downloadFile, ordinal, toCsv } from "@/lib/f1/format";
 import { resultPoints, seasonTeamIds, teamOf } from "@/lib/f1/compute";
 
 export const Route = createFileRoute("/seasons/$seasonId/settings")({
-  head: () => ({ meta: [{ title: "Season settings — F1 Season Studio" }, { name: "description", content: "Points system, notes, export and backup." }] }),
+  head: () => ({ meta: [{ title: "Season settings — F1 Season Studio" }, { name: "description", content: "Points system, notes, export and backup." }, { property: "og:title", content: "Season settings — F1 Season Studio" }, { property: "og:description", content: "Points system, notes, export and backup." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: SettingsPage,
 });
 

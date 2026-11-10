@@ -6,7 +6,7 @@ import { flag, pad2 } from "@/lib/f1/format";
 import { isRaceDone, teamOf } from "@/lib/f1/compute";
 
 export const Route = createFileRoute("/seasons/$seasonId/results")({
-  head: () => ({ meta: [{ title: "Race results — F1 Season Studio" }, { name: "description", content: "Winners, poles and fastest laps for every race." }] }),
+  head: () => ({ meta: [{ title: "Race results — F1 Season Studio" }, { name: "description", content: "Winners, poles and fastest laps for every race." }, { property: "og:title", content: "Race results — F1 Season Studio" }, { property: "og:description", content: "Winners, poles and fastest laps for every race." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Results,
 });
 

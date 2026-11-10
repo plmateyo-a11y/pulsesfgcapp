@@ -7,7 +7,7 @@ import { flag, pad2, uid } from "@/lib/f1/format";
 import type { RaceStatus } from "@/lib/f1/types";
 
 export const Route = createFileRoute("/seasons/$seasonId/calendar")({
-  head: () => ({ meta: [{ title: "Calendar — F1 Season Studio" }, { name: "description", content: "Edit the race calendar." }] }),
+  head: () => ({ meta: [{ title: "Calendar — F1 Season Studio" }, { name: "description", content: "Edit the race calendar." }, { property: "og:title", content: "Calendar — F1 Season Studio" }, { property: "og:description", content: "Edit the race calendar." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Calendar,
 });
 

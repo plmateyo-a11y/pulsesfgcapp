@@ -11,7 +11,7 @@ import { gridFromQuali, lineup, resultPoints, syncGrid, teamOf } from "@/lib/f1/
 import { STATUSES, type Race, type Result, type Season, type Status } from "@/lib/f1/types";
 
 export const Route = createFileRoute("/seasons/$seasonId/races/$raceId")({
-  head: () => ({ meta: [{ title: "Race editor — F1 Season Studio" }, { name: "description", content: "Edit race, sprint and qualifying results." }] }),
+  head: () => ({ meta: [{ title: "Race editor — F1 Season Studio" }, { name: "description", content: "Edit race, sprint and qualifying results." }, { property: "og:title", content: "Race editor — F1 Season Studio" }, { property: "og:description", content: "Edit race, sprint and qualifying results." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: RacePage,
 });
 

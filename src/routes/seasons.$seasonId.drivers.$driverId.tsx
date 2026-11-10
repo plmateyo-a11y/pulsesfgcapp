@@ -11,7 +11,7 @@ import { driverCareer } from "@/lib/f1/career";
 import type { Driver } from "@/lib/f1/types";
 
 export const Route = createFileRoute("/seasons/$seasonId/drivers/$driverId")({
-  head: () => ({ meta: [{ title: "Driver profile — F1 Season Studio" }, { name: "description", content: "Driver profile, career timeline and race history." }] }),
+  head: () => ({ meta: [{ title: "Driver profile — F1 Season Studio" }, { name: "description", content: "Driver profile, career timeline and race history." }, { property: "og:title", content: "Driver profile — F1 Season Studio" }, { property: "og:description", content: "Driver profile, career timeline and race history." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: DriverProfile,
 });
 
