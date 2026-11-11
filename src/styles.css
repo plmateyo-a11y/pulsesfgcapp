@@ -39,17 +39,24 @@
   --color-points: var(--points);
   --color-dns: var(--dns);
   --color-dsq: var(--dsq);
+  --color-teal: var(--teal);
+  --color-ice: var(--ice);
 }
 
 :root {
   --radius: 0.6rem;
-  --glass: oklch(0.2 0.01 285 / 0.55);
-  --glass-strong: oklch(0.22 0.01 285 / 0.75);
-  --glass-border: oklch(1 0 0 / 0.08);
-  --glass-highlight: oklch(1 0 0 / 0.06);
-  --shadow-soft: 0 10px 30px -12px oklch(0 0 0 / 0.6), 0 1px 0 0 var(--glass-highlight) inset;
+  --glass: oklch(0.25 0.013 220 / 0.38);
+  --glass-strong: oklch(0.25 0.012 220 / 0.6);
+  --glass-border: oklch(0.87 0.025 210 / 0.2);
+  --glass-highlight: oklch(1 0 0 / 0.14);
+  --glass-shade: oklch(0 0 0 / 0.3);
+  --teal: oklch(0.79 0.12 180);
+  --ice: oklch(0.8 0.08 235);
+  --surface-sheen: linear-gradient(145deg, var(--glass-highlight), transparent 38%, var(--glass-shade));
+  --shadow-soft: 0 18px 38px -16px oklch(0 0 0 / 0.75), 0 3px 6px -2px oklch(0 0 0 / 0.45), 0 1px 0 var(--glass-highlight) inset, 0 -1px 0 var(--glass-shade) inset;
+  --shadow-control: 0 3px 5px oklch(0 0 0 / 0.24), 0 1px 0 var(--glass-highlight) inset;
   --shadow-glow: 0 6px 20px -6px color-mix(in oklab, var(--primary) 55%, transparent);
-  --background: oklch(0.135 0.008 285);
+  --background: oklch(0.17 0.012 220);
   --foreground: oklch(0.96 0.003 285);
   --card: oklch(0.165 0.008 285);
   --card-foreground: var(--foreground);
@@ -62,8 +69,8 @@
   --secondary: oklch(0.22 0.008 285);
   --secondary-foreground: var(--foreground);
   --muted: oklch(0.21 0.008 285);
-  --muted-foreground: oklch(0.64 0.01 285);
-  --accent: oklch(0.23 0.008 285);
+  --muted-foreground: oklch(0.73 0.016 220);
+  --accent: oklch(0.29 0.035 190);
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.62 0.22 25);
   --destructive-foreground: oklch(0.98 0 0);
@@ -84,8 +91,8 @@
   body {
     background-color: var(--color-background);
     background-image:
-      radial-gradient(1200px 600px at 85% -10%, color-mix(in oklab, var(--primary) 14%, transparent), transparent 60%),
-      radial-gradient(900px 500px at -10% 110%, oklch(0.5 0.1 250 / 0.12), transparent 60%);
+      linear-gradient(118deg, color-mix(in oklab, var(--teal) 13%, transparent), transparent 40%, color-mix(in oklab, var(--primary) 9%, transparent) 78%, color-mix(in oklab, var(--gold) 6%, transparent)),
+      linear-gradient(165deg, transparent 30%, color-mix(in oklab, var(--ice) 7%, transparent) 65%, transparent);
     background-attachment: fixed; min-height: 100vh;
     color: var(--color-foreground);
     font-family: var(--font-sans);
@@ -102,13 +109,14 @@
     color: var(--muted-foreground); font-weight: 600;
   }
   .panel {
-    background: var(--glass); border: 1px solid var(--glass-border); border-radius: calc(var(--radius) + 4px);
-    backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+    background: var(--surface-sheen), var(--glass); border: 1px solid var(--glass-border); border-radius: 8px;
+    backdrop-filter: blur(22px) saturate(150%);
     box-shadow: var(--shadow-soft);
   }
-  .glass-bar { background: var(--glass-strong); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); border-color: var(--glass-border); }
+  .glass-bar { background: var(--surface-sheen), var(--glass-strong); backdrop-filter: blur(26px) saturate(150%); border-color: var(--glass-border); box-shadow: 0 1px 0 var(--glass-highlight) inset, 0 8px 24px -18px var(--glass-shade); }
   .field {
-    background: oklch(0.12 0.008 285 / 0.6); border: 1px solid var(--glass-border); border-radius: var(--radius);
+    background: color-mix(in oklab, var(--background) 65%, transparent); border: 1px solid var(--glass-border); border-radius: var(--radius);
+    box-shadow: 0 2px 5px var(--glass-shade) inset, 0 1px 0 var(--glass-highlight);
     padding: 0.4rem 0.65rem; font-size: 0.85rem; color: var(--foreground); outline: none;
     transition: border-color 150ms, box-shadow 150ms;
   }
@@ -123,7 +131,8 @@
     display: inline-flex; align-items: center; gap: 0.4rem; border-radius: var(--radius);
     padding: 0.42rem 0.8rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em;
     border: 1px solid var(--glass-border); background: oklch(1 0 0 / 0.05); color: var(--foreground);
-    box-shadow: 0 1px 0 0 var(--glass-highlight) inset;
+    box-shadow: var(--shadow-control);
+    background-image: var(--surface-sheen);
     transition: background 150ms, border-color 150ms, box-shadow 150ms, transform 80ms; cursor: pointer; white-space: nowrap;
   }
   .btn:hover { background: oklch(1 0 0 / 0.1); border-color: oklch(1 0 0 / 0.16); }
@@ -138,13 +147,15 @@
   .data-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
   .data-table th {
     text-align: left; font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase;
-    color: var(--muted-foreground); font-weight: 600; padding: 0.5rem 0.6rem;
+    color: var(--ice); font-weight: 600; padding: 0.5rem 0.6rem;
     border-bottom: 1px solid var(--border); white-space: nowrap; background: var(--glass-strong); backdrop-filter: blur(10px);
     position: sticky; top: 0;
   }
   .data-table td { padding: 0.38rem 0.6rem; border-bottom: 1px solid color-mix(in oklab, var(--border) 60%, transparent); white-space: nowrap; }
   .data-table tbody tr { transition: background 100ms; }
-  .data-table tbody tr:hover { background: color-mix(in oklab, var(--accent) 60%, transparent); }
+  .data-table tbody tr:nth-child(even) { background: color-mix(in oklab, var(--ice) 3%, transparent); }
+  .data-table tbody tr:hover { background: color-mix(in oklab, var(--teal) 11%, transparent); }
+  .data-table td.num.font-bold { color: var(--teal); }
   .data-table .r { text-align: right; }
   .data-table .c { text-align: center; }
   .tab-link {
@@ -154,6 +165,12 @@
   }
   .tab-link:hover { color: var(--foreground); background: var(--accent); }
   .tab-link[data-status="active"] { color: var(--foreground); border-left-color: var(--primary); background: linear-gradient(90deg, color-mix(in oklab, var(--primary) 18%, transparent), oklch(1 0 0 / 0.04)); }
+  nav > div:nth-child(2) { --nav-accent: var(--gold); }
+  nav > div:nth-child(3) { --nav-accent: var(--teal); }
+  nav > div:nth-child(4) { --nav-accent: var(--ice); }
+  nav > div > .eyebrow { color: var(--nav-accent, var(--muted-foreground)); }
+  nav > div .tab-link svg { color: var(--nav-accent, var(--silver)); }
+  nav > div .tab-link[data-status="active"] { border-left-color: var(--nav-accent, var(--primary)); background: linear-gradient(100deg, color-mix(in oklab, var(--nav-accent, var(--primary)) 18%, transparent), var(--glass-highlight)); box-shadow: var(--shadow-control); }
   .team-bar { display: inline-block; width: 3px; height: 0.95rem; border-radius: 1px; vertical-align: middle; }
   .res-win { color: var(--gold); font-weight: 700; }
   .res-podium { color: var(--bronze); font-weight: 600; }
@@ -166,6 +183,10 @@
   .fade-in { animation: fadeIn 220ms ease-out; }
   .season-card { border-radius: 8px; position: relative; overflow: hidden; }
   .season-card::before { content: ""; position: absolute; top: 0; left: 0; width: 48px; height: 2px; background: var(--primary); }
+  .season-card { transition: transform 180ms ease, box-shadow 180ms ease; }
+  .season-card:nth-child(3n + 2) { --primary: var(--teal); --primary-foreground: var(--background); }
+  .season-card:nth-child(3n + 3) { --primary: var(--ice); --primary-foreground: var(--background); }
+  @media (hover: hover) { .season-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-soft), 0 0 0 1px var(--glass-highlight); } }
   .season-progress { height: 3px; border: 0; appearance: none; background: var(--muted); }
   .season-progress::-webkit-progress-bar { background: var(--muted); }
   .season-progress::-webkit-progress-value { background: var(--primary); }
