@@ -21,3 +21,4 @@
 - New historical templates use season-specific team IDs so shared team records cannot overwrite historical entrants or engines.
 - Championship momentum is computed from round-limited raw results, keeping highlights and comparisons aligned with replay.
 - Optional dropped-score rules apply to driver championship totals only; constructor totals retain all race scores.
+- Race highlights are derived by the pure highlights module from classification and grid positions; no highlight data is persisted.

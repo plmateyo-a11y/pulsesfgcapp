@@ -1,4 +1,7 @@
 # Roadmap — F1 Season Studio
+- [ ] Add latest-race podium and biggest-gain highlights
+- [ ] Simplify season navigation and add dashboard search/filter/sort
+- [ ] Verify the new race highlights and dashboard controls
 - [x] Data model, store, compute engine, 2006 sample
 - [x] Dashboard + create/duplicate/delete/import season
 - [x] Season layout, calendar, race results/quali editor
