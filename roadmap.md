@@ -1,4 +1,5 @@
 # Roadmap — F1 Season Studio
+- [ ] Add and verify cross-season driver/constructor comparison
 - [x] Add latest-race podium and biggest-gain highlights
 - [x] Simplify season navigation and add dashboard search/filter/sort
 - [x] Verify the new race highlights and dashboard controls

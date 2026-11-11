@@ -68,6 +68,7 @@ function Dashboard() {
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => setMode("custom")}><Plus /> Create Season</Button>
           <Button asChild variant="outline"><Link to="/templates">Season Templates</Link></Button>
+          <Button asChild variant="outline"><Link to="/compare">Compare Seasons</Link></Button>
           <Button variant="ghost" onClick={() => fileRef.current?.click()}><Upload /> Import JSON</Button>
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && onImport(e.target.files[0])} />
         </div>
