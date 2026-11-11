@@ -191,6 +191,12 @@
   .season-progress::-webkit-progress-bar { background: var(--muted); }
   .season-progress::-webkit-progress-value { background: var(--primary); }
   .season-progress::-moz-progress-bar { background: var(--primary); }
+  .comparison-bar { appearance: none; border: 0; width: 100%; height: 5px; background: var(--muted); }
+  .comparison-a { --bar-color: var(--teal); }
+  .comparison-b { --bar-color: var(--gold); }
+  .comparison-bar::-webkit-progress-bar { background: var(--muted); }
+  .comparison-bar::-webkit-progress-value { background: var(--bar-color); }
+  .comparison-bar::-moz-progress-bar { background: var(--bar-color); }
 }
 
 @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
