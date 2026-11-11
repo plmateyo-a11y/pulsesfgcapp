@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
-import { Copy, Pencil, Plus, Trash2, Upload, X } from "lucide-react";
+import { ArrowUpRight, Copy, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useStudio } from "@/lib/f1/store";
 import { computeSeason } from "@/lib/f1/compute";
 import { ERA_TEMPLATES, POINTS_PRESETS, presetForYear } from "@/lib/f1/points";
@@ -26,6 +27,15 @@ type Mode = "blank" | "historical" | "custom";
 
 function Dashboard() {
   const seasons = useStudio((s) => s.seasons);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [sort, setSort] = useState("recent");
+  const summaries = useMemo(() => seasons.map((season) => ({ season, stats: computeSeason(season) })), [seasons]);
+  const visible = summaries.filter(({ season, stats }) => {
+    const matches = `${season.year} ${season.name}`.toLowerCase().includes(search.toLowerCase().trim());
+    const complete = stats.total > 0 && stats.completed === stats.total;
+    return matches && (filter === "all" || (filter === "complete" ? complete : filter === "active" ? stats.completed > 0 && !complete : stats.completed === 0));
+  }).sort((a, b) => sort === "year" ? b.season.year - a.season.year : sort === "name" ? a.season.name.localeCompare(b.season.name) : b.season.createdAt - a.season.createdAt);
   const [mode, setMode] = useState<Mode | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
@@ -45,32 +55,42 @@ function Dashboard() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-14">
-      <header className="flex flex-wrap items-end justify-between gap-6 border-b pb-10">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+      <header className="flex flex-wrap items-end justify-between gap-6 border-b pb-6">
         <div>
           <div className="mb-3 flex items-center gap-2">
             <span className="h-4 w-1 bg-primary" />
-            <span className="eyebrow">Season editor · Statistics · Graphics</span>
+            <span className="eyebrow">Season archive</span>
           </div>
-          <h1 className="font-display text-6xl font-black uppercase tracking-tight md:text-7xl">F1 Season Studio</h1>
-          <p className="mt-2 font-display text-2xl uppercase tracking-widest text-muted-foreground">Create. Simulate. Analyze.</p>
+          <h1 className="font-display text-4xl font-black uppercase sm:text-6xl">F1 Season Studio</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{seasons.length} seasons · {summaries.reduce((sum, item) => sum + item.stats.completed, 0)} races completed</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button className="btn btn-primary" onClick={() => setMode("custom")}><Plus size={14} /> Create Season</button>
-          <Link to="/templates" className="btn">Season Templates</Link>
-          <button className="btn btn-ghost" onClick={() => fileRef.current?.click()}><Upload size={14} /> Import JSON</button>
+          <Button onClick={() => setMode("custom")}><Plus /> Create Season</Button>
+          <Button asChild variant="outline"><Link to="/templates">Season Templates</Link></Button>
+          <Button variant="ghost" onClick={() => fileRef.current?.click()}><Upload /> Import JSON</Button>
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && onImport(e.target.files[0])} />
         </div>
       </header>
 
       {mode && <CreateSeason mode={mode} setMode={setMode} onClose={() => setMode(null)} />}
 
-      <div className="mt-10 mb-4 flex items-baseline justify-between">
-        <h2 className="eyebrow">Your seasons ({seasons.length})</h2>
+      <div className="mt-7 mb-5 flex flex-wrap items-center gap-3">
+        <h2 className="eyebrow mr-auto">Your seasons ({visible.length})</h2>
+        <label className="relative w-full sm:w-60">
+          <Search size={15} className="absolute left-3 top-3 text-muted-foreground" />
+          <input aria-label="Search seasons" className="field h-10 w-full pl-9" placeholder="Search year or name…" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </label>
+        <select aria-label="Season status" className="field h-10" value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <option value="all">All seasons</option><option value="active">In progress</option><option value="new">Not started</option><option value="complete">Completed</option>
+        </select>
+        <select aria-label="Sort seasons" className="field h-10" value={sort} onChange={(e) => setSort(e.target.value)}>
+          <option value="recent">Recently created</option><option value="year">Year: newest first</option><option value="name">Name: A–Z</option>
+        </select>
       </div>
-      {seasons.length === 0 && <p className="text-muted-foreground">No seasons yet — create one to get started.</p>}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {[...seasons].sort((a, b) => b.createdAt - a.createdAt).map((s) => <SeasonCard key={s.id} season={s} />)}
+      {visible.length === 0 && <div className="border-y py-12 text-center text-muted-foreground">{seasons.length ? "No seasons match your filters." : "No seasons yet."}{seasons.length > 0 && <Button variant="link" onClick={() => { setSearch(""); setFilter("all"); }}>Clear filters</Button>}</div>}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {visible.map(({ season }) => <SeasonCard key={season.id} season={season} />)}
       </div>
     </div>
   );
@@ -83,16 +103,17 @@ function SeasonCard({ season }: { season: Season }) {
   const cChamp = st.teamStandings[0];
   const done = st.completed > 0;
   return (
-    <div className="panel fade-in flex flex-col p-4 transition-colors hover:border-input">
+    <div className="panel season-card fade-in flex flex-col p-5 transition-colors hover:border-input">
       <div className="flex items-start justify-between">
         <div>
           <div className="font-display text-5xl font-black leading-none">{season.year}</div>
           <div className="mt-1 text-sm text-muted-foreground">{season.name || "Untitled season"}</div>
         </div>
         <div className="num text-right text-xs text-muted-foreground">
-          {st.completed}/{st.total}<div className="eyebrow">races done</div>
+          {st.completed}/{st.total}<div className="eyebrow">{st.total > 0 && st.completed === st.total ? "Completed" : st.completed ? "In progress" : "Not started"}</div>
         </div>
       </div>
+      <progress aria-label={`${season.year} race progress`} className="season-progress mt-4 w-full" max={st.total || 1} value={st.completed} />
       <div className="num mt-4 grid grid-cols-3 gap-2 border-y py-2 text-center text-xs">
         <div><div className="text-base">{season.races.length}</div><div className="eyebrow">Races</div></div>
         <div><div className="text-base">{new Set([...season.teamIds]).size}</div><div className="eyebrow">Teams</div></div>
@@ -102,11 +123,11 @@ function SeasonCard({ season }: { season: Season }) {
         <div className="flex justify-between"><dt className="text-muted-foreground">Drivers' {st.completed === st.total && done ? "champion" : "leader"}</dt><dd className="text-gold">{done && champ ? drivers[champ.id]?.name : "—"}</dd></div>
         <div className="flex justify-between"><dt className="text-muted-foreground">Constructors'</dt><dd>{done && cChamp ? teams[cChamp.id]?.constructor : "—"}</dd></div>
       </dl>
-      <div className="mt-4 flex gap-1">
-        <Link to="/seasons/$seasonId" params={{ seasonId: season.id }} className="btn btn-primary btn-sm">Open Season</Link>
-        <button className="btn btn-sm" onClick={() => duplicateSeason(season.id)} title="Duplicate"><Copy size={12} /> Duplicate</button>
-        <Link to="/seasons/$seasonId/settings" params={{ seasonId: season.id }} className="btn btn-sm btn-ghost"><Pencil size={12} /> Edit</Link>
-        <button className="btn btn-sm btn-ghost btn-danger ml-auto" onClick={() => confirm(`Delete season ${season.year}?`) && deleteSeason(season.id)}><Trash2 size={12} /></button>
+      <div className="mt-5 flex items-center gap-1">
+        <Button asChild size="sm"><Link to="/seasons/$seasonId" params={{ seasonId: season.id }}>Open Season <ArrowUpRight /></Link></Button>
+        <Button variant="ghost" size="icon" onClick={() => duplicateSeason(season.id)} title="Duplicate season" aria-label={`Duplicate ${season.year}`}><Copy /></Button>
+        <Button asChild variant="ghost" size="icon" title="Season settings"><Link aria-label={`Edit ${season.year}`} to="/seasons/$seasonId/settings" params={{ seasonId: season.id }}><Pencil /></Link></Button>
+        <Button variant="ghost" size="icon" className="ml-auto hover:text-destructive" title="Delete season" aria-label={`Delete ${season.year}`} onClick={() => confirm(`Delete season ${season.year}?`) && deleteSeason(season.id)}><Trash2 /></Button>
       </div>
     </div>
   );
