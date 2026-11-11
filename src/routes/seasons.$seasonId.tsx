@@ -30,6 +30,13 @@ const TABS = [
   { to: "/seasons/$seasonId/settings", label: "Settings", icon: Settings },
 ] as const;
 
+const GROUPS = [
+  { label: "Race weekend", tabs: TABS.slice(0, 3) },
+  { label: "Championship", tabs: [TABS[5], TABS[6], TABS[7]] },
+  { label: "Paddock", tabs: [TABS[3], TABS[4], TABS[11]] },
+  { label: "Studio", tabs: [TABS[8], TABS[9], TABS[10], TABS[12], TABS[13]] },
+];
+
 function SeasonLayout() {
   const { seasonId } = Route.useParams();
   const { season, stats, drivers, teams } = useSeasonData(seasonId);
@@ -44,20 +51,25 @@ function SeasonLayout() {
   const cl = stats.completed ? stats.teamStandings[0] : undefined;
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <aside className="glass-bar z-10 border-b md:sticky md:top-0 md:h-screen md:w-52 md:shrink-0 md:border-b-0 md:border-r">
+      <aside className="glass-bar z-10 border-b md:sticky md:top-0 md:h-screen md:w-52 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r">
         <Link to="/" className="flex items-center gap-1 px-4 py-4 text-xs text-muted-foreground hover:text-foreground">
           <ChevronLeft size={14} /> <span className="font-display text-sm font-bold uppercase tracking-widest">F1 Season Studio</span>
         </Link>
         <nav className="flex gap-0.5 overflow-x-auto px-2 pb-2 md:flex-col">
-          {TABS.map((t) => (
-            <Link key={t.to} to={t.to} params={{ seasonId }} activeOptions={{ exact: "exact" in t }} className="tab-link">
-              <t.icon size={14} /> {t.label}
-            </Link>
+          {GROUPS.map((group) => (
+            <div key={group.label} className="flex shrink-0 gap-0.5 md:mt-3 md:flex-col">
+              <div className="eyebrow hidden px-3 pb-1 md:block">{group.label}</div>
+              {group.tabs.map((t) => (
+                <Link key={t.to} to={t.to} params={{ seasonId }} activeOptions={{ exact: "exact" in t }} className="tab-link">
+                  <t.icon size={14} /> {t.label}
+                </Link>
+              ))}
+            </div>
           ))}
         </nav>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="glass-bar sticky top-0 z-10 flex flex-wrap items-end gap-x-10 gap-y-3 border-b px-6 py-5">
+        <header className="glass-bar sticky top-0 z-10 flex flex-wrap items-end gap-x-10 gap-y-3 border-b px-4 py-4 sm:px-6">
           <div>
             <div className="font-display text-5xl font-black leading-none">{season.year}</div>
             {season.name && <div className="mt-1 text-sm text-muted-foreground">{season.name}</div>}
@@ -70,7 +82,7 @@ function SeasonLayout() {
             <div className="mt-1 h-1 w-40 bg-muted"><div className="h-1 bg-primary transition-all" style={{ width: `${stats.total ? (stats.completed / stats.total) * 100 : 0}%` }} /></div>
           </div>
         </header>
-        <main className="fade-in p-6"><Outlet /></main>
+        <main className="fade-in p-4 sm:p-6"><Outlet /></main>
       </div>
     </div>
   );
