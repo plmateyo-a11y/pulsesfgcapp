@@ -71,7 +71,7 @@ export interface LibraryItem {
   champion: string | null; constructorChampion: string | null; qualiFormat: string; raceFormat: string;
   grid: { team: string; color: string; engine: string; drivers: string[] }[];
   calendar: { name: string; date: string; sprint: boolean; cancelled: boolean }[];
-  search: string; hasResults: boolean;
+  search: string; hasResults: boolean; series?: string;
   build: (d: Record<string, Driver>, t: Record<string, Team>) => Built;
 }
 
@@ -82,7 +82,7 @@ function from(t: SeasonTemplate): LibraryItem {
     races: t.races.filter((r) => !r[5]).length, champion: t.champion, constructorChampion: t.constructorChampion, qualiFormat: t.qualiFormat, raceFormat: t.raceFormat,
     grid, calendar: t.races.map((r) => ({ name: r[0], date: r[3], sprint: !!r[4], cancelled: !!r[5] })),
     search: norm([t.series ?? "formula 1 f1", t.year, t.champion, t.constructorChampion, ...grid.flatMap((g) => [g.team, ...g.drivers]), ...(t.extraDrivers ?? []).map((d) => d[0])].join(" ")),
-    hasResults: false, build: (d, tm) => buildTemplate(t, d, tm),
+    hasResults: false, series: t.series, build: (d, tm) => buildTemplate(t, d, tm),
   };
 }
 

@@ -42,3 +42,14 @@ describe("1990–1996 season templates", () => {
     expect(teamOf(season, "michael-schumacher", 12)).toBe("benetton-1991");
   });
 });
+import { libraryItems as allItems } from "./index";
+describe("other competitions", () => {
+  it("keeps MotoGP 2006 and Formula E 2017 separate from F1 seasons", () => {
+    const items = allItems();
+    expect(new Set(items.map((i) => i.key)).size).toBe(items.length);
+    const mgp = items.find((i) => i.key === "motogp2006")!;
+    expect(mgp.races).toBe(17);
+    expect(mgp.build({}, {}).season.points.race[0]).toBe(25);
+    expect(items.find((i) => i.key === "formulae2017")!.races).toBe(12);
+  });
+});

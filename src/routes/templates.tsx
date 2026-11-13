@@ -52,6 +52,7 @@ function TemplatesPage() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <div className="font-display text-5xl font-black leading-none">{it.year}</div>
+                {it.series && <div className="eyebrow mt-1 text-teal">{it.series}</div>}
                 <div className="num mt-2 text-xs text-muted-foreground">{it.teams} teams · {it.drivers} drivers · {it.races} races{it.hasResults ? " · full results" : ""}</div>
               </div>
               <div className="text-right text-sm">
