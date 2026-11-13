@@ -3,6 +3,7 @@ import { Download } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { DriverLink, PageTitle, TeamLink } from "@/components/f1/bits";
 import { downloadFile, fmt1, pct, toCsv } from "@/lib/f1/format";
+import { teammateDuels } from "@/lib/f1/teammates";
 import type { DriverStat, TeamStat } from "@/lib/f1/compute";
 
 export const Route = createFileRoute("/seasons/$seasonId/statistics")({
@@ -59,6 +60,13 @@ function Statistics() {
         <div className="panel overflow-auto"><table className="data-table">
           <thead><tr><th>Team</th>{TCOLS.map((c) => <th key={c[0]} className="r">{c[0]}</th>)}</tr></thead>
           <tbody>{stats.teamStandings.map((t) => <tr key={t.id}><td><TeamLink seasonId={seasonId} teamId={t.id} /></td>{TCOLS.map((c) => <td key={c[0]} className="r num">{c[1](t)}</td>)}</tr>)}</tbody>
+        </table></div>
+      </section>
+      <section>
+        <h2 className="eyebrow mb-2">Teammate head-to-head</h2>
+        <div className="panel overflow-auto"><table className="data-table">
+          <thead><tr><th>Team</th><th>Driver</th><th className="r">Race</th><th className="r">Quali</th><th>Driver</th><th className="r">Races</th></tr></thead>
+          <tbody>{teammateDuels(season).map((d) => <tr key={d.teamId + d.a + d.b}><td><TeamLink seasonId={seasonId} teamId={d.teamId} /></td><td className={d.race[0] > d.race[1] ? "text-gold" : ""}><DriverLink seasonId={seasonId} driverId={d.a} /></td><td className="r num">{d.race[0]}–{d.race[1]}</td><td className="r num">{d.quali[0]}–{d.quali[1]}</td><td className={d.race[1] > d.race[0] ? "text-gold" : ""}><DriverLink seasonId={seasonId} driverId={d.b} /></td><td className="r num">{d.races}</td></tr>)}</tbody>
         </table></div>
       </section>
     </div>
