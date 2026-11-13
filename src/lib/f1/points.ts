@@ -2,6 +2,8 @@ import type { PointsSystem } from "./types";
 
 export const POINTS_PRESETS: Record<string, PointsSystem> = {
   "Modern F1": { preset: "Modern F1", race: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], sprint: [8, 7, 6, 5, 4, 3, 2, 1], fastestLap: 1, flTopN: 10, pole: 0 },
+  "MotoGP": { preset: "MotoGP", race: [25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1], sprint: [], fastestLap: 0, flTopN: 0, pole: 0 },
+  "Formula E": { preset: "Formula E", race: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], sprint: [], fastestLap: 1, flTopN: 10, pole: 3 },
   "2010s": { preset: "2010s", race: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], sprint: [], fastestLap: 0, flTopN: 10, pole: 0 },
   "2000s": { preset: "2000s", race: [10, 8, 6, 5, 4, 3, 2, 1], sprint: [], fastestLap: 0, flTopN: 0, pole: 0 },
   "1990s": { preset: "1990s", race: [10, 6, 4, 3, 2, 1], sprint: [], fastestLap: 0, flTopN: 0, pole: 0 },

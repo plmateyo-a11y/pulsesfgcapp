@@ -6,6 +6,8 @@ export type TplTeam = [string, string, string, string, string, string, string, s
 export type TplRace = [string, string, string, string, boolean?, boolean?];
 
 export interface SeasonTemplate {
+  /** Competition name; omitted = Formula 1. */
+  series?: string;
   year: number;
   name: string;
   points: string; // POINTS_PRESETS key
