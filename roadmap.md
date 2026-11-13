@@ -1,5 +1,5 @@
 # Roadmap — F1 Season Studio
-- [ ] Add and verify cross-season driver/constructor comparison
+- [x] Add and verify cross-season driver/constructor comparison
 - [x] Add latest-race podium and biggest-gain highlights
 - [x] Simplify season navigation and add dashboard search/filter/sort
 - [x] Verify the new race highlights and dashboard controls
@@ -24,3 +24,4 @@
 - [ ] Add remaining seasons 1950–1989, 2005, 2008, 2009 (regular entrants only)
 - [ ] Graphic styles (4 done: classic, minimal, bars, numbered) — 3 more + extended customization
 - [x] Modern glassy UI refresh
+- [x] Teammate head-to-head on Statistics
