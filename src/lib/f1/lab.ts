@@ -1,5 +1,5 @@
 import { lineup } from "./compute";
-import { DEFAULT_SETTINGS, defaultConditions, defaultDriver, ensureRatings, simulateWeekend, teamPreset } from "./sim";
+import { DEFAULT_SETTINGS, defaultConditions, ensureRatings, simulateWeekend, teamPreset } from "./sim";
 import type { Conditions, SimSettings } from "./sim";
 import type { Race, Season } from "./types";
 
