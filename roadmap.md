@@ -1,5 +1,5 @@
 # Roadmap — F1 Season Studio
-- [ ] Race Lab: isolated experiments, repeat runs, comparison and saving a season copy; verify on screen
+- [x] Race Lab: isolated experiments, repeat runs, comparison and saving a season copy; verified desktop/mobile and five tests
 - [x] Add and verify cross-season driver/constructor comparison
 - [x] Add latest-race podium and biggest-gain highlights
 - [x] Simplify season navigation and add dashboard search/filter/sort
