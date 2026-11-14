@@ -33,8 +33,7 @@ export function runLab(season: Season, raceId: string, mode: LabMode, weather: C
   // A reverse grid uses the slowest qualifying time first, not entry-list order.
   simulateWeekend(copy, race, c, st, { quali: true });
   if (mode === "reverse") {
-    const order = [...race.quali].reverse();
-    race.quali = order.map((q, i) => ({ ...q, q1: `1:${(20 + i / 10).toFixed(3)}`, q2: "", q3: "", penalty: 0 }));
+    race.quali = [...race.quali].reverse().map((q) => ({ ...q, penalty: 0 }));
   }
   const output = simulateWeekend(copy, race, c, st, { race: true });
   return { mode, weather, race, safetyCars: output?.r?.safetyCars ?? 0 };
