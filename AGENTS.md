@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture
+- Race Lab experiments simulate cloned seasons, keep attempts in screen state, and save selected results only to a new season copy so original results and ratings cannot change.
 - All app data lives client-side in a persisted zustand store (`src/lib/f1/store.ts`, localStorage) — no backend; JSON import/export is the backup path.
 - Derived stats (standings, statistics, histories) are always computed from raw races/results via `src/lib/f1/compute.ts`, never stored — keeps everything in sync after edits.
 - A result's team is never stored; it is derived from season entries + transfers by round (`teamOf`) so transfers rewrite future results only.

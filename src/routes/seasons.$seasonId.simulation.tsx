@@ -11,13 +11,15 @@ import {
   simulateWeekend, teamAt, teamPreset, teamR, type Conditions, type SimSettings,
 } from "@/lib/f1/sim";
 import type { Season } from "@/lib/f1/types";
+import { RaceLab } from "@/components/f1/RaceLab";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/seasons/$seasonId/simulation")({
   head: () => ({ meta: [{ title: "Simulation — F1 Season Studio" }, { name: "description", content: "Performance ratings, race weekend and full-season simulation." }, { property: "og:title", content: "Simulation — F1 Season Studio" }, { property: "og:description", content: "Performance ratings, race weekend and full-season simulation." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: SimulationPage,
 });
 
-type Tab = "weekend" | "season" | "teams" | "drivers" | "upgrades";
+type Tab = "lab" | "weekend" | "season" | "teams" | "drivers" | "upgrades";
 
 function SimulationPage() {
   const { seasonId } = Route.useParams();
@@ -28,10 +30,11 @@ function SimulationPage() {
   return (
     <div>
       <PageTitle>Simulation</PageTitle>
-      <div className="mb-4 flex gap-1 border-b">
-        {([["weekend", "Race weekend"], ["season", "Simulate season"], ["teams", "Team ratings"], ["drivers", "Driver ratings & form"], ["upgrades", "Development"]] as [Tab, string][]).map(([t, l]) => (
-          <button key={t} onClick={() => setTab(t)} className={`border-b-2 px-3 py-2 text-sm ${tab === t ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{l}</button>))}
+      <div className="mb-4 flex flex-wrap gap-1 border-b pb-2">
+        {([["lab", "Race Lab"], ["weekend", "Race weekend"], ["season", "Simulate season"], ["teams", "Team ratings"], ["drivers", "Driver ratings & form"], ["upgrades", "Development"]] as [Tab, string][]).map(([t, l]) => (
+          <Button key={t} variant={tab === t ? "secondary" : "ghost"} size="sm" aria-pressed={tab === t} onClick={() => setTab(t)}>{l}</Button>))}
       </div>
+      {tab === "lab" && <RaceLab season={season} settings={st} />}
       {tab === "weekend" && <Weekend season={season} st={st} setSt={setSt} />}
       {tab === "season" && <SeasonSim season={season} st={st} setSt={setSt} />}
       {tab === "teams" && <TeamRatings season={season} />}
