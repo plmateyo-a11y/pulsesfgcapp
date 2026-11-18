@@ -1,4 +1,5 @@
 # Roadmap — F1 Season Studio
+- [ ] Recalibrate existing simulation pace, lap/tyre calculations, traffic, pits and events; validate with a seeded 50-race report and existing UI
 - [x] Race Lab: isolated experiments, repeat runs, comparison and saving a season copy; verified desktop/mobile and five tests
 - [x] Add and verify cross-season driver/constructor comparison
 - [x] Add latest-race podium and biggest-gain highlights
