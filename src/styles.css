@@ -327,3 +327,13 @@ html[data-theme="depth"] .btn:active { transform: translateY(3px); box-shadow: 0
 html[data-theme="depth"] .field { border-radius: 10px; box-shadow: 0 3px 6px oklch(0 0 0 / 0.5) inset, 0 1px 0 oklch(1 0 0 / 0.08); }
 html[data-theme="depth"] .season-card:hover { transform: perspective(800px) rotateX(3deg) translateY(-4px); }
 html[data-theme="depth"] .data-table th { color: var(--primary); }
+
+/* ---------- Colour palettes (accent overrides, any theme) ---------- */
+html[data-palette="red"] { --primary: oklch(0.6 0.24 28); --ring: oklch(0.6 0.24 28); --teal: oklch(0.72 0.16 50); }
+html[data-palette="ocean"] { --primary: oklch(0.62 0.17 245); --ring: oklch(0.62 0.17 245); --teal: oklch(0.75 0.13 205); --ice: oklch(0.72 0.12 225); }
+html[data-palette="emerald"] { --primary: oklch(0.62 0.16 155); --ring: oklch(0.62 0.16 155); --teal: oklch(0.8 0.17 125); --ice: oklch(0.7 0.12 170); }
+html[data-palette="sunset"] { --primary: oklch(0.68 0.2 42); --ring: oklch(0.68 0.2 42); --teal: oklch(0.65 0.23 5); --ice: oklch(0.75 0.14 60); }
+html[data-palette="violet"] { --primary: oklch(0.58 0.24 290); --ring: oklch(0.58 0.24 290); --teal: oklch(0.67 0.25 320); --ice: oklch(0.72 0.14 280); }
+html[data-palette="gold"] { --primary: oklch(0.74 0.18 62); --ring: oklch(0.74 0.18 62); --teal: oklch(0.85 0.15 90); --ice: oklch(0.75 0.12 70); }
+html[data-palette] { --primary-foreground: oklch(0.99 0 0); }
+html[data-palette="gold"] { --primary-foreground: oklch(0.2 0.03 60); }

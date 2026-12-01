@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useStudio } from "../lib/f1/store";
-import { applyTheme, readTheme } from "../lib/theme";
+import { applyPalette, applyTheme, readPalette, readTheme } from "../lib/theme";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -114,7 +114,7 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en" className="dark" data-theme="modern" suppressHydrationWarning>
       <head>
         <HeadContent />
-        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("f1-studio-theme");if(t){document.documentElement.dataset.theme=t;if(t==="aero"||t==="flat")document.documentElement.classList.remove("dark")}}catch(e){}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("f1-studio-theme");if(t){document.documentElement.dataset.theme=t;if(t==="aero"||t==="flat")document.documentElement.classList.remove("dark")}var p=localStorage.getItem("f1-studio-palette");if(p&&p!=="default")document.documentElement.dataset.palette=p}catch(e){}` }} />
       </head>
       <body>
         {children}
@@ -141,6 +141,7 @@ function HydrationGate({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     applyTheme(readTheme(), false);
+    applyPalette(readPalette(), false);
     Promise.resolve(useStudio.persist.rehydrate()).then(() => setReady(true));
   }, []);
   if (!ready)

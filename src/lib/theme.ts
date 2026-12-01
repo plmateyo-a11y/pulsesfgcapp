@@ -22,3 +22,29 @@ export function applyTheme(id: ThemeId, persist = true) {
   window.setTimeout(() => el.classList.remove("theme-switching"), 400);
   window.dispatchEvent(new CustomEvent("f1-theme", { detail: id }));
 }
+
+export type PaletteId = "default" | "red" | "ocean" | "emerald" | "sunset" | "violet" | "gold";
+export const PALETTES: { id: PaletteId; name: string; colors: [string, string] }[] = [
+  { id: "default", name: "Theme default", colors: ["#888888", "#bbbbbb"] },
+  { id: "red", name: "Racing Red", colors: ["#e10600", "#ff8a3d"] },
+  { id: "ocean", name: "Ocean", colors: ["#1e88e5", "#26c6da"] },
+  { id: "emerald", name: "Emerald", colors: ["#13a35b", "#9bd84e"] },
+  { id: "sunset", name: "Sunset", colors: ["#ff6a2b", "#ff3d7f"] },
+  { id: "violet", name: "Violet", colors: ["#7c4dff", "#e040fb"] },
+  { id: "gold", name: "Papaya Gold", colors: ["#ff9800", "#ffd54f"] },
+];
+export const PALETTE_KEY = "f1-studio-palette";
+export const isPalette = (v: unknown): v is PaletteId => PALETTES.some((p) => p.id === v);
+export function readPalette(): PaletteId {
+  if (typeof window === "undefined") return "default";
+  const v = localStorage.getItem(PALETTE_KEY);
+  return isPalette(v) ? v : "default";
+}
+export function applyPalette(id: PaletteId, persist = true) {
+  if (typeof document === "undefined") return;
+  const el = document.documentElement;
+  el.classList.add("theme-switching");
+  if (id === "default") delete el.dataset.palette; else el.dataset.palette = id;
+  if (persist) localStorage.setItem(PALETTE_KEY, id);
+  window.setTimeout(() => el.classList.remove("theme-switching"), 400);
+}

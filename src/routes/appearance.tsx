@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Check } from "lucide-react";
-import { applyTheme, readTheme, THEMES, type ThemeId } from "@/lib/theme";
+import { applyPalette, applyTheme, PALETTES, readPalette, readTheme, THEMES, type PaletteId, type ThemeId } from "@/lib/theme";
 
 export const Route = createFileRoute("/appearance")({
   head: () => ({ meta: [{ title: "Appearance — F1 Season Studio" }, { name: "description", content: "Choose a visual theme for F1 Season Studio." }, { property: "og:title", content: "Appearance — F1 Season Studio" }, { property: "og:description", content: "Choose a visual theme for F1 Season Studio." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -10,7 +10,9 @@ export const Route = createFileRoute("/appearance")({
 
 function AppearancePage() {
   const [current, setCurrent] = useState<ThemeId>("modern");
-  useEffect(() => setCurrent(readTheme()), []);
+  const [palette, setPalette] = useState<PaletteId>("default");
+  useEffect(() => { setCurrent(readTheme()); setPalette(readPalette()); }, []);
+  const pickPalette = (id: PaletteId) => { applyPalette(id); setPalette(id); };
   const pick = (id: ThemeId) => { applyTheme(id); setCurrent(id); };
   return (
     <div className="mx-auto max-w-5xl p-4 md:p-8 fade-in">
@@ -45,6 +47,17 @@ function AppearancePage() {
             </button>
           );
         })}
+      </div>
+      <h2 className="mt-8 font-display text-xl font-bold uppercase tracking-wide">Colour palette</h2>
+      <p className="mb-3 text-sm text-muted-foreground">Changes the accent colours of buttons, highlights and charts in any theme.</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {PALETTES.map((p) => (
+          <button key={p.id} onClick={() => pickPalette(p.id)} aria-pressed={palette === p.id} className={`panel theme-card flex items-center gap-2 p-3 text-left text-sm font-semibold ${palette === p.id ? "theme-card-on" : ""}`}>
+            <span className="flex shrink-0">{p.id === "default" ? <span className="h-5 w-5 rounded-full border" style={{ background: "conic-gradient(#e10600, #1aa3e8, #13a35b, #ff9800, #e10600)" }} /> : p.colors.map((c) => <span key={c} className="-mr-1 h-5 w-5 rounded-full border" style={{ background: c }} />)}</span>
+            <span className="ml-1 min-w-0 truncate">{p.name}</span>
+            {palette === p.id && <Check size={14} className="ml-auto shrink-0 text-primary" />}
+          </button>
+        ))}
       </div>
     </div>
   );
