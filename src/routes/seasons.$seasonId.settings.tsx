@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Download, Trash2 } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { useStudio } from "@/lib/f1/store";
@@ -60,6 +60,7 @@ function SettingsPage() {
       </section>
 
       <section className="panel flex flex-wrap gap-2 p-4">
+        <Link to="/appearance" className="btn">Appearance & themes</Link>
         <button className="btn" onClick={exportJson}><Download size={14} /> Export season (JSON)</button>
         <button className="btn" onClick={exportCsv}><Download size={14} /> Export results (CSV)</button>
         <button className="btn" onClick={() => { const id = duplicateSeason(seasonId); if (id) navigate({ to: "/seasons/$seasonId", params: { seasonId: id } }); }}>Duplicate season</button>

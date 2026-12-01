@@ -28,3 +28,4 @@
 - [x] Modern glassy UI refresh
 - [x] Teammate head-to-head on Statistics
 - [x] Legendary non-F1 seasons: MotoGP 2006, Formula E 2016–17
+- [x] Appearance themes: Modern, Frutiger Aero, Flat, 3D

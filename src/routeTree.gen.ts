@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppearanceRouteImport } from './routes/appearance'
 import { Route as CompareRouteImport } from './routes/compare'
 import { Route as TemplatesRouteImport } from './routes/templates'
 import { Route as SeasonsSeasonIdRouteImport } from './routes/seasons.$seasonId'
@@ -34,6 +35,11 @@ import { Route as SeasonsSeasonIdTeamsTeamIdRouteImport } from './routes/seasons
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppearanceRoute = AppearanceRouteImport.update({
+  id: '/appearance',
+  path: '/appearance',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompareRoute = CompareRouteImport.update({
@@ -148,6 +154,7 @@ const SeasonsSeasonIdTeamsTeamIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/appearance': typeof AppearanceRoute
   '/compare': typeof CompareRoute
   '/templates': typeof TemplatesRoute
   '/seasons/$seasonId': typeof SeasonsSeasonIdRouteWithChildren
@@ -171,6 +178,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/appearance': typeof AppearanceRoute
   '/compare': typeof CompareRoute
   '/templates': typeof TemplatesRoute
   '/seasons/$seasonId/battle': typeof SeasonsSeasonIdBattleRoute
@@ -194,6 +202,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/appearance': typeof AppearanceRoute
   '/compare': typeof CompareRoute
   '/templates': typeof TemplatesRoute
   '/seasons/$seasonId': typeof SeasonsSeasonIdRouteWithChildren
@@ -219,6 +228,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/appearance'
     | '/compare'
     | '/templates'
     | '/seasons/$seasonId'
@@ -242,6 +252,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/appearance'
     | '/compare'
     | '/templates'
     | '/seasons/$seasonId/battle'
@@ -264,6 +275,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/appearance'
     | '/compare'
     | '/templates'
     | '/seasons/$seasonId'
@@ -288,6 +300,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppearanceRoute: typeof AppearanceRoute
   CompareRoute: typeof CompareRoute
   TemplatesRoute: typeof TemplatesRoute
   SeasonsSeasonIdRoute: typeof SeasonsSeasonIdRouteWithChildren
@@ -300,6 +313,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/appearance': {
+      id: '/appearance'
+      path: '/appearance'
+      fullPath: '/appearance'
+      preLoaderRoute: typeof AppearanceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/compare': {
@@ -491,6 +511,7 @@ const SeasonsSeasonIdRouteWithChildren = SeasonsSeasonIdRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppearanceRoute: AppearanceRoute,
   CompareRoute: CompareRoute,
   TemplatesRoute: TemplatesRoute,
   SeasonsSeasonIdRoute: SeasonsSeasonIdRouteWithChildren,

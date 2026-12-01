@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useStudio } from "../lib/f1/store";
+import { applyTheme, readTheme } from "../lib/theme";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -110,9 +111,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" data-theme="modern" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("f1-studio-theme");if(t){document.documentElement.dataset.theme=t;if(t==="aero"||t==="flat")document.documentElement.classList.remove("dark")}}catch(e){}` }} />
       </head>
       <body>
         {children}
@@ -138,6 +140,7 @@ function RootComponent() {
 function HydrationGate({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
+    applyTheme(readTheme(), false);
     Promise.resolve(useStudio.persist.rehydrate()).then(() => setReady(true));
   }, []);
   if (!ready)

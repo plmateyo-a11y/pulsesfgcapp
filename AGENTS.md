@@ -24,3 +24,4 @@
 - Optional dropped-score rules apply to driver championship totals only; constructor totals retain all race scores.
 - Race highlights are derived by the pure highlights module from classification and grid positions; no highlight data is persisted.
 - Cross-season comparisons derive metrics from raw seasons, matching drivers by shared ID and constructors by normalized name to support historical team IDs.
+- Visual themes are CSS-variable overrides keyed by html[data-theme] in styles.css; choice persisted in localStorage via src/lib/theme.ts so components stay theme-agnostic.
