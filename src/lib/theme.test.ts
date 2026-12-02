@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { applyPalette, applyTheme, readPalette, readTheme, THEMES } from "./theme";
 describe("themes", () => {
   beforeEach(() => localStorage.clear());
-  it("offers exactly the four requested themes", () => {
-    expect(THEMES.map((t) => t.id).sort()).toEqual(["aero", "depth", "flat", "modern"]);
+  it("offers exactly the five requested themes", () => {
+    expect(THEMES.map((t) => t.id).sort()).toEqual(["aero", "aero-night", "depth", "flat", "modern"]);
   });
   it("persists the chosen theme and falls back to modern", () => {
     expect(readTheme()).toBe("modern");
