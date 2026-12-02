@@ -139,6 +139,8 @@ export interface GraphicSettings {
   watermarkText: string;
   branding?: string; // data URL
   customFont?: { name: string; data: string };
+  /** How a qualifying position is written: Q3, P3 or 3rd. */
+  qualiFormat?: "q" | "p" | "ordinal";
 }
 
 export interface GraphicTemplate {

@@ -63,6 +63,14 @@ export function ordinal(n: number): string {
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
 
+/** How a qualifying position is written in graphics. */
+export type QualiFormat = "q" | "p" | "ordinal";
+
+/** Qualifying position written the way the user picked: Q3, P3 or 3rd. */
+export function qualiLabel(pos: number, f: QualiFormat = "q"): string {
+  return f === "p" ? `P${pos}` : f === "ordinal" ? ordinal(pos) : `Q${pos}`;
+}
+
 export function resultClass(pos: number | null, status: Status, points = 0): string {
   if (status === "DNF") return "res-dnf";
   if (status === "DNS") return "res-dns";

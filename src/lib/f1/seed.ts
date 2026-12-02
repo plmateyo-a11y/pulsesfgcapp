@@ -147,7 +147,7 @@ export function build2006(): Season {
 export const DEFAULT_GRAPHIC: GraphicSettings = {
   width: 1080, height: 1350, columns: 2, bg: "#050507", shape: "#10162a", font: "Formula1 Bold",
   accent: "#e10600", gold: "#ffd60a", silver: "#d6d9de", bronze: "#e08a3c", dnf: "#ff3b30", other: "#f2f2f2",
-  yearScale: 1, yearAlign: "left", rowScale: 1, logoPosition: "right", watermark: true, watermarkText: "F1 SEASON STUDIO", style: "classic",
+  yearScale: 1, yearAlign: "left", rowScale: 1, logoPosition: "right", watermark: true, watermarkText: "F1 SEASON STUDIO", style: "classic", qualiFormat: "q",
 };
 
 export const SEED_TEMPLATES: GraphicTemplate[] = [

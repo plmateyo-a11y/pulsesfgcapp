@@ -7,7 +7,7 @@ import { useStudio } from "@/lib/f1/store";
 import { PageTitle, Empty } from "@/components/f1/bits";
 import { Flag } from "@/components/f1/bits";
 import { ResultGraphic, type GraphicItem } from "@/components/f1/ResultGraphic";
-import { F1_FONT, F1_FONT_CSS, downloadFile, embeddedFontCss, flagDataUrl, svgToDataUrl, ordinal, uid } from "@/lib/f1/format";
+import { F1_FONT, F1_FONT_CSS, downloadFile, embeddedFontCss, flagDataUrl, svgToDataUrl, ordinal, qualiLabel, uid } from "@/lib/f1/format";
 import { DEFAULT_GRAPHIC } from "@/lib/f1/seed";
 import type { GraphicSettings, Race, Status } from "@/lib/f1/types";
 
@@ -35,6 +35,9 @@ function toneOf(pos: number | null, status: Status | null): GraphicItem["tone"] 
   return pos === 1 ? "gold" : pos === 2 ? "silver" : pos === 3 ? "bronze" : "other";
 }
 const labelOf = (pos: number | null, status: Status | null) => (status && status !== "FIN" ? status : pos ? ordinal(pos) : "—");
+type QualiFormat = NonNullable<GraphicSettings["qualiFormat"]>;
+/** Qualifying position written the way the user picked: Q3, P3 or 3rd. */
+const QUALI_FORMATS: [QualiFormat, string][] = [["q", "Q-"], ["p", "P-"], ["ordinal", "-th"]];
 const readFile = (f: File) => new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(r.result as string); r.readAsDataURL(f); });
 
 function Graphics() {
@@ -86,7 +89,7 @@ function Graphics() {
         const ps = ids.map((d) => qualiPos(r, d)).filter((p): p is number => p != null);
         if (!ps.length) return;
         const pos = Math.min(...ps);
-        out.push({ key: r.id, flag: flags[r.country] ?? "", label: `Q${pos}`, tone: toneOf(pos, null) });
+        out.push({ key: r.id, flag: flags[r.country] ?? "", label: qualiLabel(pos, s.qualiFormat), tone: toneOf(pos, null) });
       });
       return out;
     }
@@ -106,7 +109,7 @@ function Graphics() {
       });
     }
     return races.map((r) => ({ key: r.id, flag: flags[r.country] ?? "", label: (drivers[r.results[0].driverId]?.name.split(" ").pop() ?? "?").toUpperCase(), tone: "gold" as const }));
-  }, [season, stats, mode, session, target, excluded, drivers, flags]);
+  }, [season, stats, mode, session, target, excluded, drivers, flags, s.qualiFormat]);
 
   if (!season || !stats) return null;
   const autoTitle = mode === "driver" ? drivers[target]?.name ?? "" : mode === "team" ? teams[target]?.constructor ?? "" : (session === "quali" ? "Pole sitters" : "Race winners");
@@ -159,6 +162,7 @@ function Graphics() {
           <Group label="Subject">
             <div className="flex gap-1">{(["driver", "team", "season"] as Mode[]).map((m) => <button key={m} className={`btn btn-sm flex-1 ${mode === m ? "btn-primary" : ""}`} onClick={() => setMode(m)}>{m === "season" ? "Season" : m === "driver" ? "Driver" : "Team"}</button>)}</div>
             <div className="flex gap-1">{(["race", "quali"] as Session[]).map((m) => <button key={m} className={`btn btn-sm flex-1 ${session === m ? "btn-primary" : ""}`} onClick={() => setSession(m)}>{m === "race" ? "Race results" : "Qualifying"}</button>)}</div>
+            {session === "quali" && mode !== "season" && <div className="flex gap-1">{QUALI_FORMATS.map(([f, l]) => <button key={f} className={`btn btn-sm flex-1 ${s.qualiFormat === f || (!s.qualiFormat && f === "q") ? "btn-primary" : ""}`} onClick={() => set({ qualiFormat: f })}>{l}</button>)}</div>}
             {mode !== "season" && <div className="flex gap-1"><button className="btn btn-sm" title="Previous" aria-label="Previous" onClick={() => step(-1)}><ChevronLeft size={12} /></button><select className="field min-w-0 flex-1" value={target} onChange={(e) => setTarget(e.target.value)}>
               {mode === "driver" ? stats.driverStandings.map((d) => <option key={d.id} value={d.id}>{drivers[d.id]?.name}</option>)
                 : stats.teamStandings.map((t) => <option key={t.id} value={t.id}>{teams[t.id]?.constructor}</option>)}</select><button className="btn btn-sm" title="Next" aria-label="Next" onClick={() => step(1)}><ChevronRight size={12} /></button></div>}
