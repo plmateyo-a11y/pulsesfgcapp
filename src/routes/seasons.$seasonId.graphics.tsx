@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, Save, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Download, Save, Trash2 } from "lucide-react";
+import { teamOf } from "@/lib/f1/compute";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { useStudio } from "@/lib/f1/store";
 import { PageTitle, Empty } from "@/components/f1/bits";
@@ -8,7 +9,7 @@ import { Flag } from "@/components/f1/bits";
 import { ResultGraphic, type GraphicItem } from "@/components/f1/ResultGraphic";
 import { F1_FONT, F1_FONT_CSS, downloadFile, embeddedFontCss, flagDataUrl, svgToDataUrl, ordinal, uid } from "@/lib/f1/format";
 import { DEFAULT_GRAPHIC } from "@/lib/f1/seed";
-import type { GraphicSettings, Status } from "@/lib/f1/types";
+import type { GraphicSettings, Race, Status } from "@/lib/f1/types";
 
 export const Route = createFileRoute("/seasons/$seasonId/graphics")({
   head: () => ({ meta: [{ title: "Result graphics — F1 Season Studio" }, { name: "description", content: "Generate portrait result graphics from season data." }, { property: "og:title", content: "Result graphics — F1 Season Studio" }, { property: "og:description", content: "Generate portrait result graphics from season data." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -16,6 +17,13 @@ export const Route = createFileRoute("/seasons/$seasonId/graphics")({
 });
 
 type Mode = "driver" | "team" | "season";
+type Session = "race" | "quali";
+/** Qualifying position: order of the stored qualifying sheet, falling back to the race grid. */
+function qualiPos(race: Race, driverId: string): number | null {
+  const qi = race.quali.findIndex((q) => q.driverId === driverId);
+  if (qi >= 0) return qi + 1;
+  return race.results.find((x) => x.driverId === driverId)?.grid ?? null;
+}
 function customFontCss(s: GraphicSettings) {
   return s.customFont ? `@font-face{font-family:"${s.customFont.name}";src:url(${s.customFont.data});font-weight:100 900;}` : "";
 }
@@ -34,6 +42,8 @@ function Graphics() {
   const { season, stats, drivers, teams } = useSeasonData(seasonId);
   const { templates, saveTemplate, deleteTemplate, upsertTeam } = useStudio();
   const [mode, setMode] = useState<Mode>("driver");
+  const [session, setSession] = useState<Session>("race");
+  const [copied, setCopied] = useState(false);
   const [target, setTarget] = useState("");
   const first = templates.find((t) => t.id === "tpl-f1") ?? templates[0];
   const [s, setS] = useState<GraphicSettings>(first?.settings ?? DEFAULT_GRAPHIC);
@@ -67,7 +77,20 @@ function Graphics() {
 
   const items: GraphicItem[] = useMemo(() => {
     if (!season || !stats) return [];
-    const races = season.races.filter((r) => !excluded.has(r.id) && r.status !== "cancelled" && r.results.length);
+    const races = season.races.filter((r) => !excluded.has(r.id) && r.status !== "cancelled" && (session === "quali" ? r.quali.length || r.results.length : r.results.length));
+    if (session === "quali" && mode !== "season") {
+      const out: GraphicItem[] = [];
+      season.races.forEach((r, i) => {
+        if (!races.includes(r)) return;
+        const ids = mode === "driver" ? [target] : season.entries.map((e) => e.driverId).filter((d) => teamOf(season, d, i + 1) === target);
+        const ps = ids.map((d) => qualiPos(r, d)).filter((p): p is number => p != null);
+        if (!ps.length) return;
+        const pos = Math.min(...ps);
+        out.push({ key: r.id, flag: flags[r.country] ?? "", label: `Q${pos}`, tone: toneOf(pos, null) });
+      });
+      return out;
+    }
+    if (session === "quali") return races.map((r) => { const id = r.quali[0]?.driverId ?? r.results.find((x) => x.grid === 1)?.driverId; return { key: r.id, flag: flags[r.country] ?? "", label: (drivers[id ?? ""]?.name.split(" ").pop() ?? "?").toUpperCase(), tone: "gold" as const }; });
     if (mode === "driver") {
       const d = stats.drivers[target];
       if (!d) return [];
@@ -83,18 +106,21 @@ function Graphics() {
       });
     }
     return races.map((r) => ({ key: r.id, flag: flags[r.country] ?? "", label: (drivers[r.results[0].driverId]?.name.split(" ").pop() ?? "?").toUpperCase(), tone: "gold" as const }));
-  }, [season, stats, mode, target, excluded, drivers, flags]);
+  }, [season, stats, mode, session, target, excluded, drivers, flags]);
 
   if (!season || !stats) return null;
-  const autoTitle = mode === "driver" ? drivers[target]?.name ?? "" : mode === "team" ? teams[target]?.constructor ?? "" : "Race winners";
+  const autoTitle = mode === "driver" ? drivers[target]?.name ?? "" : mode === "team" ? teams[target]?.constructor ?? "" : (session === "quali" ? "Pole sitters" : "Race winners");
+  const finalTitle = title || (mode !== "season" && session === "quali" ? `${autoTitle} · Qualifying` : autoTitle);
+  const list = mode === "driver" ? stats.driverStandings.map((d) => d.id) : stats.teamStandings.map((t) => t.id);
+  const step = (dir: number) => { const i = list.indexOf(target); if (list.length) setTarget(list[(i + dir + list.length) % list.length]); };
   const sub = mode === "driver" ? `${stats.drivers[target]?.points ?? 0} pts · P${stats.driverStandings.findIndex((x) => x.id === target) + 1} in championship`
     : mode === "team" ? `${stats.teams[target]?.points ?? 0} pts · P${stats.teamStandings.findIndex((x) => x.id === target) + 1} constructors`
     : `${stats.completed} races · Champion ${drivers[stats.driverStandings[0]?.id]?.name ?? "—"}`;
   const logo = mode === "team" ? teams[target]?.logo : mode === "driver" ? driverLogo ?? teams[stats.drivers[target]?.teamIds.at(-1) ?? ""]?.logo : undefined;
   const set = (p: Partial<GraphicSettings>) => setS((x) => ({ ...x, ...p }));
-  const fname = `${season.year}-${(title || autoTitle).replace(/\s+/g, "-").toLowerCase() || "graphic"}`;
+  const fname = `${season.year}-${(finalTitle).replace(/\s+/g, "-").toLowerCase() || "graphic"}`;
 
-  const exportImg = async (kind: "png" | "jpg" | "svg") => {
+  const exportImg = async (kind: "png" | "jpg" | "svg" | "clip") => {
     const node = svgRef.current;
     if (!node) return;
     const fontEmbedCSS = await embeddedFontCss();
@@ -114,8 +140,9 @@ function Graphics() {
       const ctx = canvas.getContext("2d")!;
       ctx.fillStyle = s.bg; ctx.fillRect(0, 0, s.width, s.height);
       ctx.drawImage(img, 0, 0, s.width, s.height);
-      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, kind === "png" ? "image/png" : "image/jpeg", 0.95));
-      if (blob) downloadFile(`${fname}.${kind}`, blob);
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, kind !== "jpg" ? "image/png" : "image/jpeg", 0.95));
+      if (blob && kind === "clip") { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); setCopied(true); setTimeout(() => setCopied(false), 1500); }
+      else if (blob) downloadFile(`${fname}.${kind}`, blob);
     } catch (e) { console.error(e); alert("Export failed — try SVG instead."); }
   };
 
@@ -125,14 +152,16 @@ function Graphics() {
         <button className="btn btn-primary" onClick={() => exportImg("png")}><Download size={14} /> PNG</button>
         <button className="btn" onClick={() => exportImg("jpg")}>JPG</button>
         <button className="btn" onClick={() => exportImg("svg")}>SVG</button>
+        <button className="btn" onClick={() => exportImg("clip")}><Copy size={14} /> {copied ? "Copied!" : "Copy image"}</button>
       </>}>Result graphic</PageTitle>
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
         <aside className="space-y-4 text-sm">
           <Group label="Subject">
             <div className="flex gap-1">{(["driver", "team", "season"] as Mode[]).map((m) => <button key={m} className={`btn btn-sm flex-1 ${mode === m ? "btn-primary" : ""}`} onClick={() => setMode(m)}>{m === "season" ? "Season" : m === "driver" ? "Driver" : "Team"}</button>)}</div>
-            {mode !== "season" && <select className="field w-full" value={target} onChange={(e) => setTarget(e.target.value)}>
+            <div className="flex gap-1">{(["race", "quali"] as Session[]).map((m) => <button key={m} className={`btn btn-sm flex-1 ${session === m ? "btn-primary" : ""}`} onClick={() => setSession(m)}>{m === "race" ? "Race results" : "Qualifying"}</button>)}</div>
+            {mode !== "season" && <div className="flex gap-1"><button className="btn btn-sm" title="Previous" aria-label="Previous" onClick={() => step(-1)}><ChevronLeft size={12} /></button><select className="field min-w-0 flex-1" value={target} onChange={(e) => setTarget(e.target.value)}>
               {mode === "driver" ? stats.driverStandings.map((d) => <option key={d.id} value={d.id}>{drivers[d.id]?.name}</option>)
-                : stats.teamStandings.map((t) => <option key={t.id} value={t.id}>{teams[t.id]?.constructor}</option>)}</select>}
+                : stats.teamStandings.map((t) => <option key={t.id} value={t.id}>{teams[t.id]?.constructor}</option>)}</select><button className="btn btn-sm" title="Next" aria-label="Next" onClick={() => step(1)}><ChevronRight size={12} /></button></div>}
             <input className="field w-full" placeholder={`Title: ${autoTitle}`} value={title} onChange={(e) => setTitle(e.target.value)} />
           </Group>
           <Group label="Graphic preset (font, size, style, colours)">
@@ -187,7 +216,7 @@ function Graphics() {
           {items.length === 0 ? <Empty>No results to show for this selection yet. Enter race results first.</Empty> : (
             <div style={{ width: s.width * scale, height: s.height * scale }} className="mx-auto overflow-hidden border shadow-2xl">
               <div style={{ width: s.width, height: s.height, transform: `scale(${scale})`, transformOrigin: "top left" }}>
-                <ResultGraphic ref={svgRef} s={s} year={season.year} title={title || autoTitle} subtitle={sub} items={items} logo={logo} />
+                <ResultGraphic ref={svgRef} s={s} year={season.year} title={finalTitle} subtitle={sub} items={items} logo={logo} />
               </div>
             </div>
           )}
