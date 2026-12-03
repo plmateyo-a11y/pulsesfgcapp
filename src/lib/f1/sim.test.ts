@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildTemplate } from "./library";
 import { T2024 } from "./library/data-modern";
-import { DEFAULT_SETTINGS, defaultConditions, defaultDriver, dirtyAirLoss, passAdvantage, paceLoss, simulateWeekend, teamPreset, tyreLoss } from "./sim";
+import { developmentGain, DEFAULT_SETTINGS, defaultConditions, defaultDriver, dirtyAirLoss, passAdvantage, paceLoss, simulateWeekend, teamPreset, tyreLoss } from "./sim";
 import { teamOf } from "./compute";
 
 function seeded(seed: number) {
@@ -96,5 +96,15 @@ describe("simulation calibration", () => {
     expect(passAdvantage(30, false, 0)).toBeGreaterThanOrEqual(0.5);
     expect(passAdvantage(95, true, 1)).toBe(2.4);
     expect(passAdvantage(30, true, 0.5)).toBeLessThan(passAdvantage(30, false, 0.5));
+  });
+});
+describe("car development", () => {
+  it("no gain before first package, diminishing per package, slower for top teams", () => {
+    const mid = teamPreset("Midfield");
+    expect(developmentGain(mid, 4, 20).race).toBe(0);
+    const a = developmentGain(mid, 5, 20).race, b = developmentGain(mid, 9, 20).race - a;
+    expect(a).toBeGreaterThan(0); expect(b).toBeLessThan(a);
+    const top = { ...mid, racePace: 95 };
+    expect(developmentGain(top, 5, 20).race).toBeLessThan(a);
   });
 });

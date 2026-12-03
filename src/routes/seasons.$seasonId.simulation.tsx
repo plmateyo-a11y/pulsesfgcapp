@@ -226,7 +226,7 @@ function SeasonSim({ season, st, setSt }: { season: Season; st: SimSettings; set
 }
 
 function Num({ v, on }: { v: number; on: (n: number) => void }) {
-  return <input className="cell-input num w-12 text-right" type="number" min={0} max={100} value={Math.round(v)} onChange={(e) => on(Math.max(0, Math.min(100, +e.target.value)))} />;
+  return <span className="inline-flex items-center gap-1.5"><input type="range" aria-label="Rating" className="w-20 accent-primary" min={0} max={100} value={Math.round(v)} onChange={(e) => on(+e.target.value)} /><span className="num w-6 text-right">{Math.round(v)}</span></span>;
 }
 
 function TeamRatings({ season }: { season: Season }) {

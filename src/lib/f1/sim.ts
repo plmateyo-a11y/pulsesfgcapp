@@ -33,13 +33,32 @@ export function ensureRatings(season: Season) {
 export const teamR = (s: Season, id: string) => s.ratings?.teams[id] ?? teamPreset("Midfield");
 export const driverR = (s: Season, id: string) => s.ratings?.drivers[id] ?? defaultDriver();
 
+/**
+ * Realistic in-season development: upgrade packages arrive every 4 rounds,
+ * teams further from the ~97 ceiling find more, each package yields less than
+ * the last, and focus shifts to next year's car in the final quarter.
+ */
+export function developmentGain(r: TeamRatings, round: number, totalRounds: number) {
+  let total = 0;
+  const packages = Math.floor((round - 1) / 4);
+  for (let k = 0; k < packages; k++) {
+    const at = 1 + (k + 1) * 4;
+    const pace = r.racePace + total;
+    const headroom = Math.max(0, 97 - pace) / 25;
+    let step = (0.3 + (r.devRate / 100) * 0.9) * (r.upgradePotential / 100) * headroom * Math.pow(0.85, k);
+    if (at > totalRounds * 0.75) step *= 0.4;
+    total += step;
+  }
+  return { race: total, quali: total * 1.1, tires: total * 0.3 };
+}
+
 /** Team ratings at a round including manual upgrades and automatic development. */
 export function teamAt(s: Season, id: string, round: number): TeamRatings {
   const r = { ...teamR(s, id) };
   (s.upgrades ?? []).filter((u) => u.teamId === id && u.round <= round).forEach((u) => { r.qualiPace += u.qualiPace; r.racePace += u.racePace; });
   if (s.autoDevelopment) {
-    const g = ((r.devRate - 50) / 50) * (r.upgradePotential / 100) * 0.15 * (round - 1);
-    r.qualiPace += g; r.racePace += g;
+    const g = developmentGain(r, round, s.races.length || 20);
+    r.qualiPace += g.quali; r.racePace += g.race; r.tires += g.tires;
   }
   return r;
 }
