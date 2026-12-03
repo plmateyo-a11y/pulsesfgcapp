@@ -4,7 +4,10 @@ import { useSeasonData } from "@/lib/f1/hooks";
 import { DriverLink, PageTitle, TeamLink } from "@/components/f1/bits";
 import { downloadFile, fmt1, pct, toCsv } from "@/lib/f1/format";
 import { teammateDuels } from "@/lib/f1/teammates";
-import type { DriverStat, TeamStat } from "@/lib/f1/compute";
+import { seasonTeamIds, type DriverStat, type TeamStat } from "@/lib/f1/compute";
+import { teamAt } from "@/lib/f1/sim";
+import type { Season } from "@/lib/f1/types";
+import { useState } from "react";
 
 export const Route = createFileRoute("/seasons/$seasonId/statistics")({
   head: () => ({ meta: [{ title: "Statistics — F1 Season Studio" }, { name: "description", content: "Detailed driver, team and season statistics." }, { property: "og:title", content: "Statistics — F1 Season Studio" }, { property: "og:description", content: "Detailed driver, team and season statistics." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -62,6 +65,7 @@ function Statistics() {
           <tbody>{stats.teamStandings.map((t) => <tr key={t.id}><td><TeamLink seasonId={seasonId} teamId={t.id} /></td>{TCOLS.map((c) => <td key={c[0]} className="r num">{c[1](t)}</td>)}</tr>)}</tbody>
         </table></div>
       </section>
+      <CarRanking season={season} seasonId={seasonId} />
       <section>
         <h2 className="eyebrow mb-2">Teammate head-to-head</h2>
         <div className="panel overflow-auto"><table className="data-table">
@@ -70,5 +74,55 @@ function Statistics() {
         </table></div>
       </section>
     </div>
+  );
+}
+
+/** Car score for a weekend: race pace weighted most, then quali, corners, straights and tyres. */
+function carScore(s: Season, teamId: string, round: number) {
+  const r = teamAt(s, teamId, round);
+  const quali = r.qualiPace;
+  const race = r.racePace * 0.6 + r.cornering * 0.15 + r.straight * 0.15 + r.tires * 0.1;
+  return { quali, race, overall: race * 0.65 + quali * 0.35 };
+}
+
+function CarRanking({ season, seasonId }: { season: Season; seasonId: string }) {
+  const races = season.races.map((r, i) => ({ r, round: i + 1 })).filter((x) => x.r.status !== "cancelled");
+  const [sel, setSel] = useState(races[0]?.round ?? 1);
+  if (!races.length) return null;
+  const ids = seasonTeamIds(season);
+  const rankAt = (round: number) =>
+    ids.map((id) => ({ id, ...carScore(season, id, round) })).sort((a, b) => b.overall - a.overall);
+  const ranks = new Map(races.map((x) => [x.round, rankAt(x.round)]));
+  const posOf = (round: number, id: string) => (ranks.get(round)?.findIndex((t) => t.id === id) ?? -1) + 1;
+  const cur = ranks.get(sel) ?? [];
+  const prevRound = races[races.findIndex((x) => x.round === sel) - 1]?.round;
+  const lastRound = races.at(-1)!.round;
+  const order = [...ids].sort((a, b) => posOf(lastRound, a) - posOf(lastRound, b));
+  return (
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <h2 className="eyebrow">Car performance ranking</h2>
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">Weekend
+          <select className="input" aria-label="Weekend" value={sel} onChange={(e) => setSel(+e.target.value)}>
+            {races.map((x) => <option key={x.round} value={x.round}>R{x.round} · {x.r.name}</option>)}
+          </select>
+        </label>
+      </div>
+      <p className="text-xs text-muted-foreground">Based on each team's car ratings for that round, including upgrades and in-season development.</p>
+      <div className="panel overflow-auto"><table className="data-table">
+        <thead><tr><th className="r">#</th><th>Team</th><th className="r">Overall</th><th className="r">Quali pace</th><th className="r">Race pace</th><th className="r">Change</th></tr></thead>
+        <tbody>{cur.map((t, i) => {
+          const d = prevRound ? posOf(prevRound, t.id) - (i + 1) : 0;
+          return <tr key={t.id}><td className={`r num ${i === 0 ? "text-gold" : ""}`}>{i + 1}</td><td><TeamLink seasonId={seasonId} teamId={t.id} /></td>
+            <td className="r num">{t.overall.toFixed(1)}</td><td className="r num">{t.quali.toFixed(1)}</td><td className="r num">{t.race.toFixed(1)}</td>
+            <td className={`r num ${d > 0 ? "text-emerald-400" : d < 0 ? "text-destructive" : "text-muted-foreground"}`}>{d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : "—"}</td></tr>;
+        })}</tbody>
+      </table></div>
+      <div className="panel overflow-auto"><table className="data-table">
+        <thead><tr><th>Team</th>{races.map((x) => <th key={x.round} className="r" title={x.r.name}>R{x.round}</th>)}</tr></thead>
+        <tbody>{order.map((id) => <tr key={id}><td><TeamLink seasonId={seasonId} teamId={id} /></td>
+          {races.map((x) => { const p = posOf(x.round, id); return <td key={x.round} className={`r num ${p === 1 ? "text-gold" : ""} ${x.round === sel ? "bg-white/5" : ""}`}>{p}</td>; })}</tr>)}</tbody>
+      </table></div>
+    </section>
   );
 }
