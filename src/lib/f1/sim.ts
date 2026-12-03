@@ -216,7 +216,7 @@ export function simulateRace(s: Season, race: Race, round: number, c: Conditions
   const laps = Math.max(1, Math.round(sprint ? c.laps / 3 : c.laps));
   const w = wetness(c), randomScale = st.randomness / 50;
   const form = weekendForms.get(race) ?? newWeekendForm(s, round, st);
-  const safetyCars = Number(Math.random() < clamp(st.safetyCar / 100 * 0.875 * (1 + w * 0.5) * (sprint ? 0.4 : 1), 0, 0.85));
+  const safetyCars = Number(Math.random() < clamp(st.safetyCar / 100 * 0.8 * (1 + w * 0.5) * (sprint ? 0.4 : 1), 0, 0.85));
   const vscs = Number(Math.random() < 0.1 * (sprint ? 0.4 : 1));
   const scLap = 2 + Math.floor(Math.random() * Math.max(1, laps - 6));
   const vscLap = 2 + Math.floor(Math.random() * Math.max(1, laps - 3));
@@ -235,8 +235,8 @@ export function simulateRace(s: Season, race: Race, round: number, c: Conditions
     const stopCount = sprint ? 0 : twoStops ? 2 : 1;
     const firstStop = Math.round(laps * (twoStops ? 0.29 : 0.44) + jitter(2.5));
     const stops = stopCount === 2 ? [clamp(firstStop, 3, laps - 3), clamp(Math.round(laps * 0.65 + jitter(2)), firstStop + 3, laps - 2)] : stopCount === 1 ? [clamp(firstStop, 3, laps - 2)] : [];
-    return { id: f.driverId, grid: gi + 1, d, t, elapsed: gi * 0.27, age: 0, compound, stops, pits: 0, retired: false, retireLap, reason, done: 0, led: 0, bestLap: Infinity,
-      pace: paceLoss(s, f.driverId, f.teamId, round, c, st, "race") + (form.teams[f.teamId] ?? 0) + (form.drivers[f.driverId] ?? 0) + jitter(0.18) * randomScale };
+    return { id: f.driverId, grid: gi + 1, d, t, elapsed: gi * 0.27 + jitter(0.5) * randomScale - (d.starts - 80) * 0.01, age: 0, compound, stops, pits: 0, retired: false, retireLap, reason, done: 0, led: 0, bestLap: Infinity,
+      pace: paceLoss(s, f.driverId, f.teamId, round, c, st, "race") + (form.teams[f.teamId] ?? 0) + (form.drivers[f.driverId] ?? 0) + jitter(0.45) * randomScale };
   });
   let order = [...cars];
   for (let lap = 1; lap <= laps; lap++) {
