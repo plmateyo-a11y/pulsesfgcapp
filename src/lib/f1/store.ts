@@ -3,6 +3,8 @@ import { persist } from "zustand/middleware";
 import type { Driver, GraphicTemplate, Season, Team } from "./types";
 import { build2006, SEED_DRIVERS, SEED_TEAMS, SEED_TEMPLATES } from "./seed";
 import { uid } from "./format";
+import { isValidSeason } from "./aiPreset";
+import { LIBRARY, buildTemplate } from "./library";
 
 interface StudioState {
   drivers: Record<string, Driver>;
@@ -18,6 +20,17 @@ interface StudioState {
   saveTemplate: (t: GraphicTemplate) => void;
   deleteTemplate: (id: string) => void;
   resetSample: () => void;
+  /** Drop broken seasons and refill missing team/driver records from the built-in library. */
+  repair: () => void;
+}
+
+let CAT: { teams: Record<string, Team>; drivers: Record<string, Driver> } | null = null;
+/** Every team and driver record the built-in templates know about. */
+function catalog() {
+  if (CAT) return CAT;
+  const teams = byId(SEED_TEAMS), drivers = byId(SEED_DRIVERS);
+  for (const t of LIBRARY) { const b = buildTemplate(t, {}, {}); b.teams.forEach((x) => (teams[x.id] ??= x)); b.drivers.forEach((x) => (drivers[x.id] ??= x)); }
+  return (CAT = { teams, drivers });
 }
 
 const byId = <T extends { id: string }>(arr: T[]) => Object.fromEntries(arr.map((x) => [x.id, x]));
@@ -59,6 +72,22 @@ export const useStudio = create<StudioState>()(
           templates: st.templates.some((x) => x.id === t.id) ? st.templates.map((x) => (x.id === t.id ? t : x)) : [...st.templates, t],
         })),
       deleteTemplate: (id) => set((st) => ({ templates: st.templates.filter((t) => t.id !== id) })),
+      repair: () => {
+        const st = get();
+        const seasons = st.seasons.filter(isValidSeason);
+        const drivers = { ...st.drivers }, teams = { ...st.teams };
+        let changed = seasons.length !== st.seasons.length;
+        for (const s of seasons) {
+          const missT = [...s.teamIds, ...s.entries.map((e) => e.teamId)].filter((id): id is string => !!id && !teams[id]);
+          const missD = s.entries.map((e) => e.driverId).filter((id) => !drivers[id]);
+          if (!missT.length && !missD.length) continue;
+          const cat = catalog();
+          missT.forEach((id) => { if (cat.teams[id]) teams[id] = cat.teams[id]; });
+          missD.forEach((id) => { if (cat.drivers[id]) drivers[id] = cat.drivers[id]; });
+          changed = true;
+        }
+        if (changed) set({ seasons, drivers, teams });
+      },
       resetSample: () =>
         set((st) => ({
           drivers: { ...byId(SEED_DRIVERS), ...st.drivers },

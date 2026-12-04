@@ -105,12 +105,16 @@ export interface Season {
   ratings?: { teams: Record<string, TeamRatings>; drivers: Record<string, DriverRatings>; form: Record<string, number> };
   upgrades?: Upgrade[];
   autoDevelopment?: boolean;
+  /** How car pace is set: live from real delta-to-pole (default), or a preset/custom base. */
+  carMode?: CarMode;
   qualiFormat?: string;
   raceFormat?: string;
   templateYear?: number;
   scenarios?: Scenario[];
   career?: { teamId: string; spent: number; engine?: string; log: string[] };
 }
+
+export type CarMode = "live" | "custom" | "equal" | "compressed" | "stretched";
 
 export interface TeamRatings { qualiPace: number; racePace: number; straight: number; cornering: number; tires: number; reliability: number; wet: number; devRate: number; upgradePotential: number }
 export interface DriverRatings { qualiPace: number; racePace: number; consistency: number; overtaking: number; defending: number; tires: number; wet: number; starts: number; experience: number; mistakeRate: number }

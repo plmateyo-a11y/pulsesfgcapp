@@ -8,6 +8,7 @@ import { ERA_TEMPLATES, POINTS_PRESETS, presetForYear } from "@/lib/f1/points";
 import { build2006 } from "@/lib/f1/seed";
 import { uid } from "@/lib/f1/format";
 import type { Season } from "@/lib/f1/types";
+import { isValidSeason } from "@/lib/f1/aiPreset";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -43,11 +44,16 @@ function Dashboard() {
   const onImport = async (f: File) => {
     try {
       const data = JSON.parse(await f.text());
+      if (!isValidSeason(data?.season)) {
+        alert(data?.teams || data?.drivers ? "This looks like a stats file. Open a season → Simulation → AI stats to import it there." : "That file is not a valid season backup.");
+        return;
+      }
       const st = useStudio.getState();
-      (data.drivers ?? []).forEach(st.upsertDriver);
-      (data.teams ?? []).forEach(st.upsertTeam);
+      (Array.isArray(data.drivers) ? data.drivers : []).forEach(st.upsertDriver);
+      (Array.isArray(data.teams) ? data.teams : []).forEach(st.upsertTeam);
       const s: Season = { ...data.season, id: uid(), createdAt: Date.now() };
       st.addSeason(s);
+      st.repair();
       navigate({ to: "/seasons/$seasonId", params: { seasonId: s.id } });
     } catch {
       alert("That file is not a valid season backup.");

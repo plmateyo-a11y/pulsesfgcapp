@@ -12,6 +12,7 @@ import {
 } from "@/lib/f1/sim";
 import type { Season } from "@/lib/f1/types";
 import { RaceLab } from "@/components/f1/RaceLab";
+import { AiStats, CarModePicker } from "@/components/f1/AiStats";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/seasons/$seasonId/simulation")({
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/seasons/$seasonId/simulation")({
   component: SimulationPage,
 });
 
-type Tab = "lab" | "weekend" | "season" | "teams" | "drivers" | "upgrades";
+type Tab = "lab" | "weekend" | "season" | "teams" | "drivers" | "upgrades" | "ai";
 
 function SimulationPage() {
   const { seasonId } = Route.useParams();
@@ -31,13 +32,14 @@ function SimulationPage() {
     <div>
       <PageTitle>Simulation</PageTitle>
       <div className="mb-4 flex flex-wrap gap-1 border-b pb-2">
-        {([["lab", "Race Lab"], ["weekend", "Race weekend"], ["season", "Simulate season"], ["teams", "Team ratings"], ["drivers", "Driver ratings & form"], ["upgrades", "Development"]] as [Tab, string][]).map(([t, l]) => (
+        {([["lab", "Race Lab"], ["weekend", "Race weekend"], ["season", "Simulate season"], ["teams", "Team ratings"], ["drivers", "Driver ratings & form"], ["upgrades", "Development"], ["ai", "AI stats"]] as [Tab, string][]).map(([t, l]) => (
           <Button key={t} variant={tab === t ? "secondary" : "ghost"} size="sm" aria-pressed={tab === t} onClick={() => setTab(t)}>{l}</Button>))}
       </div>
       {tab === "lab" && <RaceLab season={season} settings={st} />}
       {tab === "weekend" && <Weekend season={season} st={st} setSt={setSt} />}
       {tab === "season" && <SeasonSim season={season} st={st} setSt={setSt} />}
-      {tab === "teams" && <TeamRatings season={season} />}
+      {tab === "teams" && <><CarModePicker season={season} /><TeamRatings season={season} /></>}
+      {tab === "ai" && <AiStats season={season} />}
       {tab === "drivers" && <DriverRatings season={season} />}
       {tab === "upgrades" && <Upgrades season={season} />}
     </div>

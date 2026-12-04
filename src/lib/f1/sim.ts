@@ -60,7 +60,49 @@ export function teamAt(s: Season, id: string, round: number): TeamRatings {
     const g = developmentGain(r, round, s.races.length || 20);
     r.qualiPace += g.quali; r.racePace += g.race; r.tires += g.tires;
   }
+  const mode = s.carMode ?? "live";
+  if (mode === "live") {
+    const live = livePace(s, id, round);
+    if (live != null) { const d = live - r.racePace; r.racePace += d; r.qualiPace += d; r.cornering += d * 0.6; r.straight += d * 0.6; }
+  } else if (mode !== "custom") {
+    const k = mode === "equal" ? 0 : mode === "compressed" ? 0.5 : 1.5;
+    for (const key of ["qualiPace", "racePace", "straight", "cornering", "tires", "reliability", "wet"] as const) r[key] = Math.min(100, Math.max(0, 85 + (r[key] - 85) * k));
+  }
   return r;
+}
+
+const secs = (t?: string) => { if (!t) return NaN; const [m, x] = t.includes(":") ? t.split(":") : ["0", t]; return +m * 60 + +x; };
+
+/** Map a qualifying gap to pole (%) to a pace rating: 0% → 98, 1% → 88, 2.5% → 75. */
+export const deltaToPace = (pct: number) => Math.max(55, 98 - pct * 9.2);
+
+/** Each team's best delta to pole (%) at one race, from lap times or, without them, grid positions. */
+export function weekendDeltas(s: Season, race: Race, round: number): Record<string, number> {
+  const ln = lineup(s, round);
+  const teamOf = (d: string) => ln.find((x) => x.driverId === d)?.teamId;
+  const out: Record<string, number> = {};
+  const best = (q: QualiRow) => Math.min(...[q.q1, q.q2, q.q3].map(secs).filter((n) => n > 0));
+  const timed = race.quali.map((q) => ({ id: q.driverId, t: best(q) })).filter((x) => isFinite(x.t));
+  if (timed.length >= 2) {
+    const pole = Math.min(...timed.map((x) => x.t));
+    timed.forEach(({ id, t }) => { const tm = teamOf(id); if (!tm) return; const d = ((t - pole) / pole) * 100; if (d < 8) out[tm] = Math.min(out[tm] ?? 99, d); });
+    return out;
+  }
+  const grid = race.quali.length ? race.quali.map((q, i) => [q.driverId, i + 1] as const) : race.results.filter((r) => r.grid).map((r) => [r.driverId, r.grid as number] as const);
+  grid.forEach(([id, p]) => { const tm = teamOf(id); if (tm) out[tm] = Math.min(out[tm] ?? 99, (p - 1) * 0.14); });
+  return out;
+}
+
+/** Live car pace entering a round: 50/30/20 rolling average of the last three weekends' delta to pole. */
+export function livePace(s: Season, teamId: string, round: number): number | null {
+  const seen: number[] = [];
+  for (let i = Math.min(round - 1, s.races.length) - 1; i >= 0 && seen.length < 3; i--) {
+    const d = weekendDeltas(s, s.races[i], i + 1)[teamId];
+    if (d != null) seen.push(deltaToPace(d));
+  }
+  if (!seen.length) return null;
+  const w = [0.5, 0.3, 0.2].slice(0, seen.length), tot = w.reduce((a, b) => a + b, 0);
+  return seen.reduce((a, v, i) => a + v * w[i], 0) / tot;
 }
 
 export interface Conditions { weather: "dry" | "wet" | "mixed"; speed: "high" | "medium" | "low"; overtaking: number; degradation: number; evolution: number; baseLap: number; laps: number }

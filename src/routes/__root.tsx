@@ -142,7 +142,7 @@ function HydrationGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     applyTheme(readTheme(), false);
     applyPalette(readPalette(), false);
-    Promise.resolve(useStudio.persist.rehydrate()).then(() => setReady(true));
+    Promise.resolve(useStudio.persist.rehydrate()).then(() => { try { useStudio.getState().repair(); } catch { /* keep loading */ } setReady(true); });
   }, []);
   if (!ready)
     return <div className="flex min-h-screen items-center justify-center eyebrow">Loading studio…</div>;
