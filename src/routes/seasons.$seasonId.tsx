@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { Activity, Briefcase, GitBranch, Dices, BarChart3, CalendarDays, Flag, Image, LayoutGrid, Repeat, Settings, Shield, Trophy, Users, ChevronLeft } from "lucide-react";
+import { Activity, Briefcase, GitBranch, Dices, BarChart3, CalendarDays, Flag, Image, LayoutGrid, Repeat, Settings, Shield, Trophy, Users, ChevronLeft, UserRound } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
 
 export const Route = createFileRoute("/seasons/$seasonId")({
@@ -23,7 +23,8 @@ const TABS = [
   { to: "/seasons/$seasonId/battle", label: "Title Battle", icon: Activity },
   { to: "/seasons/$seasonId/statistics", label: "Statistics", icon: BarChart3 },
   { to: "/seasons/$seasonId/simulation", label: "Simulation", icon: Dices },
-  { to: "/seasons/$seasonId/career", label: "Career", icon: Briefcase },
+  { to: "/seasons/$seasonId/career", label: "Manager career", icon: Briefcase },
+  { to: "/seasons/$seasonId/driver-career", label: "Driver career", icon: UserRound },
   { to: "/seasons/$seasonId/whatif", label: "What if", icon: GitBranch },
   { to: "/seasons/$seasonId/transfers", label: "Transfers", icon: Repeat },
   { to: "/seasons/$seasonId/graphics", label: "Graphics", icon: Image },
@@ -33,8 +34,8 @@ const TABS = [
 const GROUPS = [
   { label: "Race weekend", tabs: TABS.slice(0, 3) },
   { label: "Championship", tabs: [TABS[5], TABS[6], TABS[7]] },
-  { label: "Paddock", tabs: [TABS[3], TABS[4], TABS[11]] },
-  { label: "Studio", tabs: [TABS[8], TABS[9], TABS[10], TABS[12], TABS[13]] },
+  { label: "Paddock", tabs: [TABS[3], TABS[4], TABS[12]] },
+  { label: "Studio", tabs: [TABS[8], TABS[9], TABS[10], TABS[11], TABS[13], TABS[14]] },
 ];
 
 function SeasonLayout() {

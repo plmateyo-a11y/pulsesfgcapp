@@ -112,6 +112,34 @@ export interface Season {
   templateYear?: number;
   scenarios?: Scenario[];
   career?: { teamId: string; spent: number; engine?: string; log: string[] };
+  /** Playable driver career. Each season is a separate copy; original seasons are untouched. */
+  driverMode?: DriverCareer;
+}
+
+export type CareerPrep = "train" | "sponsor" | "rest";
+export type QualiApproach = "balanced" | "attack" | "safe";
+export type RaceApproach = "balanced" | "attack" | "defend" | "conserve";
+export type TrainingAttribute = "qualiPace" | "racePace" | "consistency" | "overtaking" | "tires" | "wet" | "starts";
+
+export interface CareerWeekendDecision {
+  prep: CareerPrep;
+  qualifying: QualiApproach;
+  race: RaceApproach;
+  prepApplied?: boolean;
+}
+
+export interface DriverCareer {
+  id: string;
+  driverId: string;
+  /** One-based season within the chosen career length. */
+  seasonNumber: number;
+  totalSeasons: number;
+  reputation: number;
+  morale: number;
+  fitness: number;
+  developmentPoints: number;
+  weekend: Record<string, CareerWeekendDecision>;
+  log: string[];
 }
 
 export type CarMode = "live" | "custom" | "equal" | "compressed" | "stretched";
