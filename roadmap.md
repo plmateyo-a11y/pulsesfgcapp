@@ -1,6 +1,6 @@
 # Roadmap — F1 Season Studio
-- [ ] Add detailed cross-season Career history tab to every driver profile
-- [ ] Add multi-season driver career mode with existing/custom drivers, weekend decisions, development and contract moves
+- [x] Add detailed cross-season Career history tab to every driver profile
+- [x] Add multi-season driver career mode with existing/custom drivers, weekend decisions, development and contract moves
 - [ ] Verify driver career progression and profile history in tests and the preview
 - [x] Recalibrate existing simulation pace, lap/tyre calculations, traffic, pits and events; validate with a seeded 50-race report and existing UI
 - [x] AI stats prompt, JSON import/export and safe season-backup validation
