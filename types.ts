@@ -1,0 +1,187 @@
+export type Status = "FIN" | "DNF" | "DNS" | "DSQ" | "NC";
+export const STATUSES: Status[] = ["FIN", "DNF", "DNS", "DSQ", "NC"];
+
+export interface Driver {
+  id: string;
+  name: string;
+  code: string;
+  nationality: string; // ISO country code, e.g. "ES"
+  number: number;
+  dob: string;
+  bio: string;
+}
+
+export interface Team {
+  id: string;
+  name: string;
+  constructor: string;
+  nationality: string;
+  engine: string;
+  principal: string;
+  color: string; // css color for team bar
+  logo?: string; // data URL
+}
+
+/** Driver registered for a season; teamId is the team at round 1 (null = joins later). */
+export interface Entry {
+  driverId: string;
+  teamId: string | null;
+  number?: number;
+}
+
+/** Array order = classification order. Team is derived from entries + transfers. */
+export interface Result {
+  driverId: string;
+  grid: number | null;
+  laps: number | null;
+  time: string;
+  status: Status;
+  fastestLap: boolean;
+  pointsOverride: number | null;
+  lapsLed: number;
+  reason?: string;
+  pits?: number;
+}
+
+export interface QualiRow {
+  driverId: string;
+  q1: string;
+  q2: string;
+  q3: string;
+  penalty: number;
+}
+
+export type RaceStatus = "scheduled" | "completed" | "cancelled";
+
+export interface Race {
+  id: string;
+  name: string;
+  circuit: string;
+  country: string;
+  date: string;
+  sprint: boolean;
+  status: RaceStatus;
+  results: Result[];
+  sprintResults: Result[];
+  quali: QualiRow[];
+  notes: string;
+  /** AI-written race report, stored so it survives reloads/exports. */
+  summary?: string;
+}
+
+export interface Transfer {
+  id: string;
+  driverId: string;
+  fromTeamId: string | null;
+  toTeamId: string | null;
+  effectiveRound: number;
+  fee: string;
+  note: string;
+}
+
+export interface PointsSystem {
+  preset: string;
+  /** Optional driver-only dropped-score rule; constructors still count all results. */
+  bestResults?: number;
+  race: number[];
+  sprint: number[];
+  fastestLap: number;
+  flTopN: number;
+  pole: number;
+}
+
+export interface Season {
+  id: string;
+  year: number;
+  name: string;
+  teamIds: string[];
+  entries: Entry[];
+  races: Race[]; // round = index + 1
+  transfers: Transfer[];
+  points: PointsSystem;
+  notes: string;
+  createdAt: number;
+  /** Season-scoped performance data for the simulator. */
+  ratings?: { teams: Record<string, TeamRatings>; drivers: Record<string, DriverRatings>; form: Record<string, number> };
+  upgrades?: Upgrade[];
+  autoDevelopment?: boolean;
+  /** How car pace is set: live from real delta-to-pole (default), or a preset/custom base. */
+  carMode?: CarMode;
+  qualiFormat?: string;
+  raceFormat?: string;
+  templateYear?: number;
+  scenarios?: Scenario[];
+  career?: { teamId: string; spent: number; engine?: string; log: string[] };
+  /** Playable driver career. Each season is a separate copy; original seasons are untouched. */
+  driverMode?: DriverCareer;
+  /** Competition for non-F1 templates (MotoGP, Formula E); unset = Formula 1. */
+  series?: string;
+  /** How this season was produced from the previous one by the season-advance engine. */
+  offseason?: { mode: "historical" | "market"; report: string[] };
+}
+
+export type CareerPrep = "train" | "sponsor" | "rest";
+export type QualiApproach = "balanced" | "attack" | "safe";
+export type RaceApproach = "balanced" | "attack" | "defend" | "conserve";
+export type TrainingAttribute = "qualiPace" | "racePace" | "consistency" | "overtaking" | "tires" | "wet" | "starts";
+
+export interface CareerWeekendDecision {
+  prep: CareerPrep;
+  qualifying: QualiApproach;
+  race: RaceApproach;
+  prepApplied?: boolean;
+}
+
+export interface DriverCareer {
+  id: string;
+  driverId: string;
+  /** One-based season within the chosen career length. */
+  seasonNumber: number;
+  totalSeasons: number;
+  reputation: number;
+  morale: number;
+  fitness: number;
+  developmentPoints: number;
+  weekend: Record<string, CareerWeekendDecision>;
+  log: string[];
+}
+
+export type CarMode = "live" | "custom" | "equal" | "compressed" | "stretched";
+
+export interface TeamRatings { qualiPace: number; racePace: number; straight: number; cornering: number; tires: number; reliability: number; wet: number; devRate: number; upgradePotential: number }
+export interface DriverRatings { qualiPace: number; racePace: number; consistency: number; overtaking: number; defending: number; tires: number; wet: number; starts: number; experience: number; mistakeRate: number }
+export interface Upgrade { id: string; teamId: string; round: number; name: string; qualiPace: number; racePace: number }
+
+export interface GraphicSettings {
+  width: number;
+  height: number;
+  columns: 1 | 2;
+  bg: string;
+  shape: string;
+  font: string;
+  /** Visual style: classic, minimal, bars, numbered */
+  style?: "classic" | "minimal" | "bars" | "numbered";
+  accent: string;
+  gold: string;
+  silver: string;
+  bronze: string;
+  dnf: string;
+  other: string;
+  yearScale: number;
+  yearAlign: "left" | "right";
+  rowScale: number;
+  logoPosition: "right" | "left" | "none";
+  watermark: boolean;
+  watermarkText: string;
+  branding?: string; // data URL
+  customFont?: { name: string; data: string };
+  /** How a qualifying position is written: Q3, P3 or 3rd. */
+  qualiFormat?: "q" | "p" | "ordinal";
+}
+
+export interface GraphicTemplate {
+  id: string;
+  name: string;
+  settings: GraphicSettings;
+}
+export interface Scenario { id: string; name: string; preset: string; excludedRaces: string[]; excludedDrivers: string[]; noDnf: boolean; noFastestLap: boolean }
