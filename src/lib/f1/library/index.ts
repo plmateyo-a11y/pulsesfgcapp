@@ -61,7 +61,7 @@ export function buildTemplate(t: SeasonTemplate, existingDrivers: Record<string,
     })),
     points: { ...structuredClone(POINTS_PRESETS[t.points] ?? POINTS_PRESETS["Modern F1"]), ...(t.year === 1990 ? { bestResults: 11 } : {}) },
     notes: `Official ${t.year} grid and calendar. Qualifying: ${t.qualiFormat}. Race: ${t.raceFormat}.`,
-    createdAt: Date.now(), ratings, qualiFormat: t.qualiFormat, raceFormat: t.raceFormat, templateYear: t.year,
+    createdAt: Date.now(), ratings, qualiFormat: t.qualiFormat, raceFormat: t.raceFormat, templateYear: t.year, ...(t.series ? { series: t.series } : {}),
   };
   return { season, drivers: outDrivers, teams: outTeams };
 }
