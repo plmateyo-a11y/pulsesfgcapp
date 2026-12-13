@@ -6,7 +6,8 @@ import { PageTitle } from "@/components/f1/bits";
 import { computeSeason, lineup } from "@/lib/f1/compute";
 import { uid } from "@/lib/f1/format";
 import { driverR } from "@/lib/f1/sim";
-import { TRAIN_COST, careerSeasonCopy, contractOffers, nextCareerSeason, nextRace, playWeekend, startCareer, train } from "@/lib/f1/driverMode";
+import { TRAIN_COST, careerSeasonCopy, contractOffers, nextRace, playWeekend, startCareer, train } from "@/lib/f1/driverMode";
+import { advanceSeason, hasHistoricalNext } from "@/lib/f1/progression";
 import type { CareerWeekendDecision, TrainingAttribute } from "@/lib/f1/types";
 
 export const Route = createFileRoute("/seasons/$seasonId/driver-career")({
@@ -115,10 +116,14 @@ function DriverCareerPage() {
 
   const play = () => update((s) => { const out = playWeekend(s, dec); if (out) setLast(`${out.race.name}: ${out.pos ? `P${out.pos}` : out.status}${out.beatMate ? " — ahead of your teammate" : ""}`); });
   const nextSeason = (tid: string) => {
-    const n = nextCareerSeason(season, tid);
-    addSeason(n);
-    navigate({ to: "/seasons/$seasonId/driver-career", params: { seasonId: n.id } });
+    const store = useStudio.getState();
+    const out = advanceSeason({ season, teamId: tid, drivers: store.drivers, teams: store.teams, allSeasons: store.seasons });
+    out.newDrivers.forEach(store.upsertDriver);
+    out.newTeams.forEach(store.upsertTeam);
+    addSeason(out.season);
+    navigate({ to: "/seasons/$seasonId/driver-career", params: { seasonId: out.season.id } });
   };
+  const historicalNext = hasHistoricalNext(season);
 
   return (
     <div>
@@ -144,6 +149,7 @@ function DriverCareerPage() {
             <div className="eyebrow">Season finished — P{pos || "—"} with {d?.points ?? 0} pts</div>
             {finalSeason ? <p>Career complete after {c.totalSeasons} season{c.totalSeasons > 1 ? "s" : ""}. Check the driver's Career tab for the full history.</p> : <>
               <p className="text-muted-foreground">Contract offers for next season (better teams need more reputation):</p>
+              <p className="text-xs text-teal">{historicalNext ? `${season.year + 1} uses the authentic calendar, car rankings and grid.` : `${season.year + 1} is simulated: drivers retire, move up or lose seats, rookies graduate and the calendar rotates.`}</p>
               {offers.map((tid) => (
                 <button key={tid} className="btn btn-sm justify-between" onClick={() => nextSeason(tid)}>
                   <span>{teams[tid]?.name ?? tid}{tid === myTeam ? " (stay)" : ""}</span><span className="text-xs opacity-70">P{computeSeason(season).teamStandings.findIndex((t) => t.id === tid) + 1} this year</span>
@@ -159,6 +165,12 @@ function DriverCareerPage() {
               <button className="btn btn-sm" disabled={c.developmentPoints < TRAIN_COST || r[k] >= 99} onClick={() => update((s) => { train(s, k); })}>+1</button>
             </div>))}
         </section>
+        {season.offseason && season.offseason.report.length > 0 && (
+          <section className="panel grid content-start gap-1 p-4 text-sm lg:col-span-2">
+            <div className="eyebrow">{season.offseason.mode === "historical" ? `${season.year} season — real-world changes` : `Silly season — ${season.year} grid and calendar`}</div>
+            {season.offseason.report.map((l, i) => <div key={i} className="border-t pt-1 text-xs">{l}</div>)}
+          </section>
+        )}
         <section className="panel grid content-start gap-1 p-4 text-sm lg:col-span-2">
           <div className="eyebrow">Career log</div>
           {c.log.slice(0, 20).map((l, i) => <div key={i} className="border-t pt-1 text-xs">{l}</div>)}

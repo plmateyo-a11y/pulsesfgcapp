@@ -7,10 +7,10 @@ import { DriverLink, Empty, Flag, PageTitle, TeamLink } from "@/components/f1/bi
 import { computeSeason, isRaceDone, lineup, seasonTeamIds } from "@/lib/f1/compute";
 import { pad2, uid } from "@/lib/f1/format";
 import {
-  DEFAULT_SETTINGS, DRIVER_RATING_KEYS, FORMS, TEAM_RATING_KEYS, TIER_NAMES, defaultConditions, driverR, ensureRatings,
-  simulateWeekend, teamAt, teamPreset, teamR, type Conditions, type SimSettings,
+  DEFAULT_SETTINGS, DRIVER_RATING_KEYS, FORMS, QUALI_INCIDENT_TEXT, TEAM_RATING_KEYS, TIER_NAMES, defaultConditions, driverR, ensureRatings,
+  simulateWeekend, teamAt, teamPreset, teamR, trackDownforce, type Conditions, type QualiSim, type SimSettings,
 } from "@/lib/f1/sim";
-import type { Season } from "@/lib/f1/types";
+import type { Race, Season } from "@/lib/f1/types";
 import { RaceLab } from "@/components/f1/RaceLab";
 import { AiStats, CarModePicker } from "@/components/f1/AiStats";
 import { Button } from "@/components/ui/button";
@@ -74,6 +74,7 @@ function Weekend({ season, st, setSt }: { season: Season; st: SimSettings; setSt
   const [cond, setCond] = useState<Conditions | null>(null);
   const [last, setLast] = useState<{ quali?: boolean; race?: boolean } | null>(null);
   const [log, setLog] = useState<{ sc: number; incidents: string[] } | null>(null);
+  const [qlog, setQlog] = useState<Pick<QualiSim, "incidents" | "setup"> | null>(null);
   if (!race) return <Empty>Add races to the calendar first.</Empty>;
   const c = cond ?? defaultConditions(race);
   const round = season.races.indexOf(race) + 1;
@@ -82,9 +83,13 @@ function Weekend({ season, st, setSt }: { season: Season; st: SimSettings; setSt
     let res: ReturnType<typeof simulateWeekend> = null;
     save(season.id, (s) => { const r = s.races.find((x) => x.id === race.id)!; res = simulateWeekend(s, r, c, st, parts); });
     setLast(parts);
-    const rr = (res as ReturnType<typeof simulateWeekend>)?.r;
+    const out = res as ReturnType<typeof simulateWeekend>;
+    const rr = out?.r;
     setLog(rr ? { sc: rr.safetyCars, incidents: rr.incidents } : null);
+    if (out?.q) setQlog({ incidents: out.q.incidents, setup: out.q.setup });
   };
+  const ln = lineup(season, round);
+  const teamIdOf = (driverId: string) => ln.find((x) => x.driverId === driverId)?.teamId;
   const setC = (p: Partial<Conditions>) => setCond({ ...c, ...p });
   const pole = race.quali[0];
   const parseT = (t: string) => { const [m, s] = t.split(":"); return +m * 60 + +s; };
@@ -93,12 +98,13 @@ function Weekend({ season, st, setSt }: { season: Season; st: SimSettings; setSt
       <aside className="min-w-0 space-y-4 text-sm">
         <div className="panel grid gap-3 p-3">
           <div className="eyebrow">Race</div>
-          <select className="field w-full" value={raceId} onChange={(e) => { setRaceId(e.target.value); setCond(null); setLog(null); }}>
+          <select className="field w-full" value={raceId} onChange={(e) => { setRaceId(e.target.value); setCond(null); setLog(null); setQlog(null); }}>
             {races.map((r) => <option key={r.id} value={r.id}>R{pad2(season.races.indexOf(r) + 1)} {r.name}{isRaceDone(r) ? " ✓" : ""}</option>)}</select>
           <div className="eyebrow">Conditions</div>
           <div className="flex gap-1">{(["dry", "wet", "mixed"] as const).map((w) => <button key={w} className={`btn btn-sm min-w-0 flex-1 px-1 capitalize ${c.weather === w ? "btn-primary" : ""}`} onClick={() => setC({ weather: w })}>{w}</button>)}</div>
           <div className="eyebrow">Track characteristics</div>
-          <div className="flex gap-1">{(["high", "medium", "low"] as const).map((w) => <button key={w} className={`btn btn-sm min-w-0 flex-1 px-1 capitalize ${c.speed === w ? "btn-primary" : ""}`} onClick={() => setC({ speed: w })}>{w}</button>)}</div>
+          <div className="flex gap-1">{(["high", "medium", "low"] as const).map((w) => <button key={w} className={`btn btn-sm min-w-0 flex-1 px-1 capitalize ${c.speed === w ? "btn-primary" : ""}`} onClick={() => setC({ speed: w, downforce: undefined })}>{w}</button>)}</div>
+          <Slider label="Track DNA · downforce need (0 = Monza, 100 = Monaco)" v={Math.round(trackDownforce(c))} on={(downforce) => setC({ downforce })} />
           <Slider label="Overtaking difficulty" v={c.overtaking} on={(overtaking) => setC({ overtaking })} />
           <Slider label="Tire degradation" v={c.degradation} on={(degradation) => setC({ degradation })} />
           <Slider label="Track evolution" v={c.evolution} on={(evolution) => setC({ evolution })} />
@@ -123,21 +129,23 @@ function Weekend({ season, st, setSt }: { season: Season; st: SimSettings; setSt
               <thead><tr><th>Pos</th><th>Driver</th><th>Team</th><th className="r">Q1</th><th className="r">Q2</th><th className="r">Q3</th><th className="r">Gap</th></tr></thead>
               <tbody>{race.quali.map((q, i) => {
                 const best = q.q3 || q.q2 || q.q1; const ref = pole ? (pole.q3 || pole.q2 || pole.q1) : "";
-                const tm = lineup(season, round).find((x) => x.driverId === q.driverId)?.teamId;
+                const tm = teamIdOf(q.driverId);
                 return (<tr key={q.driverId}><td className="num">{i + 1}</td><td><DriverLink seasonId={season.id} driverId={q.driverId} /></td><td>{tm ? <TeamLink seasonId={season.id} teamId={tm} /> : "—"}</td>
                   <td className="r num">{q.q1}</td><td className="r num">{q.q2}</td><td className="r num">{q.q3}</td>
                   <td className="r num text-muted-foreground">{i === 0 ? "" : best && ref ? `+${(parseT(best) - parseT(ref)).toFixed(3)}` : ""}</td></tr>);
               })}</tbody>
             </table></div>
+            {qlog && <QualiDrama season={season} race={race} qlog={qlog} />}
           </div>
         )}
         {isRaceDone(race) && (
           <div>
             <h2 className="eyebrow mb-2">Race {log ? `· ${log.sc} safety car${log.sc === 1 ? "" : "s"}` : ""}</h2>
             <div className="panel overflow-x-auto"><table className="data-table">
-              <thead><tr><th>Pos</th><th>Driver</th><th className="r">Grid</th><th className="r">Laps</th><th className="r">Time / reason</th><th className="r">Pits</th><th>FL</th></tr></thead>
+              <thead><tr><th>Pos</th><th>Driver</th><th>Team</th><th className="r">Grid</th><th className="r">Laps</th><th className="r">Time / reason</th><th className="r">Pits</th><th>FL</th></tr></thead>
               <tbody>{race.results.map((r, i) => (
                 <tr key={r.driverId}><td className={`num ${r.status !== "FIN" ? "res-dnf" : i === 0 ? "res-win" : ""}`}>{r.status === "FIN" ? i + 1 : r.status}</td><td><DriverLink seasonId={season.id} driverId={r.driverId} /></td>
+                  <td>{teamIdOf(r.driverId) ? <TeamLink seasonId={season.id} teamId={teamIdOf(r.driverId)!} /> : "—"}</td>
                   <td className="r num">{r.grid ?? "—"}</td><td className="r num">{r.laps ?? ""}</td><td className="r num">{r.time}</td><td className="r num">{r.pits ?? ""}</td><td>{r.fastestLap ? "●" : ""}</td></tr>))}</tbody>
             </table></div>
             {log && log.incidents.length > 0 && <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">{log.incidents.map((x) => { const [id, why, lap] = x.split(":"); return <li key={x}>Lap {lap}: {drivers[id]?.name ?? id} — {why}</li>; })}</ul>}
@@ -145,6 +153,22 @@ function Weekend({ season, st, setSt }: { season: Season; st: SimSettings; setSt
         )}
       </div>
     </div>
+  );
+}
+
+function QualiDrama({ season, race, qlog }: { season: Season; race: Race; qlog: Pick<QualiSim, "incidents" | "setup"> }) {
+  const drivers = useStudio((s) => s.drivers);
+  const teams = useStudio((s) => s.teams);
+  const swings = Object.entries(qlog.setup).filter(([, v]) => Math.abs(v) >= 0.12).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3);
+  if (!qlog.incidents.length && !swings.length) return null;
+  const startPos = (id: string) => race.quali.findIndex((q) => q.driverId === id) + 1;
+  return (
+    <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">
+      {qlog.incidents.map((x, i) => (
+        <li key={i}>Q{x.session}: {drivers[x.driverId]?.name ?? x.driverId} {QUALI_INCIDENT_TEXT[x.kind]} (+{x.loss.toFixed(2)}s){startPos(x.driverId) ? ` — qualifies P${startPos(x.driverId)}` : ""}</li>))}
+      {swings.map(([id, v]) => (
+        <li key={id}>Setup: {teams[id]?.constructor ?? id} {v > 0 ? `struggled for balance (+${v.toFixed(2)}s)` : `found the setup window (${v.toFixed(2)}s)`}</li>))}
+    </ul>
   );
 }
 
