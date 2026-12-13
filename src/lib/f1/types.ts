@@ -114,6 +114,10 @@ export interface Season {
   career?: { teamId: string; spent: number; engine?: string; log: string[] };
   /** Playable driver career. Each season is a separate copy; original seasons are untouched. */
   driverMode?: DriverCareer;
+  /** Competition for non-F1 templates (MotoGP, Formula E); unset = Formula 1. */
+  series?: string;
+  /** How this season was produced from the previous one by the season-advance engine. */
+  offseason?: { mode: "historical" | "market"; report: string[] };
 }
 
 export type CareerPrep = "train" | "sponsor" | "rest";

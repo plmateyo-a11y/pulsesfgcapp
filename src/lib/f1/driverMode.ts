@@ -92,21 +92,30 @@ export function contractOffers(s: Season, rep: number) {
   return order.filter((id, i) => id === current || rep >= 85 - (i / Math.max(1, order.length - 1)) * 70);
 }
 
-/** Build the next career season from the finished one, optionally moving team. */
-export function nextCareerSeason(s: Season, teamId: string): Season {
+/**
+ * Carry the player into a freshly built next season: seat them, age and develop their ratings, and roll the career forward.
+ * `moved` overrides the team-change check when team ids differ between seasons but the team is really the same.
+ */
+export function carryPlayerForward(n: Season, s: Season, teamId: string, moved?: boolean) {
   const c = s.driverMode!;
   const st = computeSeason(s);
   const pos = st.driverStandings.findIndex((x) => x.id === c.driverId) + 1;
-  const n = careerSeasonCopy(s, `${s.name.replace(/ · S\d+$/, "")} · S${c.seasonNumber + 1}`);
-  n.year = s.year + 1;
-  n.entries.forEach((e) => { const t = lineup(s, s.races.length).find((x) => x.driverId === e.driverId); if (t) e.teamId = t.teamId; });
-  n.transfers = [];
   placeDriver(n, c.driverId, teamId);
   const r = ensureRatings(n); const d = { ...driverR(n, c.driverId) };
   const age = Math.min(c.seasonNumber, 8);
   d.experience = clamp(d.experience + 8); d.racePace = clamp(d.racePace + (age < 6 ? 1 : -1), 0, 99); d.mistakeRate = clamp(d.mistakeRate - 3);
   r.drivers[c.driverId] = d;
-  const moved = teamId !== s.entries.find((e) => e.driverId === c.driverId)?.teamId;
-  n.driverMode = { ...structuredClone(c), seasonNumber: c.seasonNumber + 1, weekend: {}, morale: clamp(c.morale + (moved ? 10 : 0)), fitness: 85, log: [`Season ${c.seasonNumber + 1}: ${moved ? "moved team" : "stayed with the team"} after finishing P${pos || "—"}`, ...c.log.slice(0, 30)] };
+  const changed = moved ?? teamId !== s.entries.find((e) => e.driverId === c.driverId)?.teamId;
+  n.driverMode = { ...structuredClone(c), seasonNumber: c.seasonNumber + 1, weekend: {}, morale: clamp(c.morale + (changed ? 10 : 0)), fitness: 85, log: [`Season ${c.seasonNumber + 1}: ${changed ? "moved team" : "stayed with the team"} after finishing P${pos || "—"}`, ...c.log.slice(0, 30)] };
+}
+
+/** Build the next career season from the finished one, optionally moving team. */
+export function nextCareerSeason(s: Season, teamId: string): Season {
+  const c = s.driverMode!;
+  const n = careerSeasonCopy(s, `${s.name.replace(/ · S\d+$/, "")} · S${c.seasonNumber + 1}`);
+  n.year = s.year + 1;
+  n.entries.forEach((e) => { const t = lineup(s, s.races.length).find((x) => x.driverId === e.driverId); if (t) e.teamId = t.teamId; });
+  n.transfers = [];
+  carryPlayerForward(n, s, teamId);
   return n;
 }

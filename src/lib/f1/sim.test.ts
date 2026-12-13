@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildTemplate } from "./library";
 import { T2024 } from "./library/data-modern";
-import { developmentGain, DEFAULT_SETTINGS, defaultConditions, defaultDriver, dirtyAirLoss, passAdvantage, paceLoss, simulateWeekend, teamPreset, tyreLoss } from "./sim";
+import { developmentGain, DEFAULT_SETTINGS, defaultConditions, defaultDriver, dirtyAirLoss, passAdvantage, paceLoss, simulateQualifying, simulateWeekend, teamPreset, trackDownforce, tyreLoss, SETUP_WINDOW, QUALI_DRIVER_WEIGHT, QUALI_TEAM_WEIGHT } from "./sim";
 import { teamOf } from "./compute";
 
 function seeded(seed: number) {
@@ -13,14 +13,15 @@ function seeded(seed: number) {
 afterEach(() => vi.restoreAllMocks());
 
 describe("simulation calibration", () => {
-  it("logs 50 races on a representative rated F1 grid", () => {
+  it("logs 200 races on a representative rated F1 grid", () => {
+    const N = 200; // large enough that sampling noise cannot swing the rate checks below
     const season = buildTemplate(T2024, {}, {}).season;
     vi.spyOn(Math, "random").mockImplementation(seeded(20261118));
     const wins: Record<string, number> = {};
     const finishes: Record<string, number[]> = {};
     let dnfs = 0, poleWins = 0, topFourWins = 0, safetyCars = 0, moves = 0, finishers = 0, smallMoves = 0, overtakes = 0, noDnfs = 0, typicalStops = 0;
     const raceLog: { race: string; dnfs: number; overtakes: number }[] = [];
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < N; i++) {
       const race = season.races[i % season.races.length];
       const c = { ...defaultConditions(race), weather: i % 10 === 0 ? "wet" as const : "dry" as const };
       const out = simulateWeekend(season, race, c, DEFAULT_SETTINGS);
@@ -52,19 +53,20 @@ describe("simulation calibration", () => {
         else { finishers++; typicalStops += Number(r.pits === 1 || r.pits === 2); const delta = Math.abs(j + 1 - (r.grid ?? j + 1)); moves += delta; smallMoves += Number(delta <= 3); }
       });
     }
-    console.log("50-RACE CALIBRATION", JSON.stringify({ teamWinRate: Object.fromEntries(Object.entries(wins).map(([id, count]) => [id, count / 50])), averageFinishingPosition: Object.fromEntries(Object.entries(finishes).map(([id, positions]) => [id, +(positions.reduce((a, b) => a + b, 0) / positions.length).toFixed(2)])), dnfsPerRace: dnfs / 50, noDnfRaces: noDnfs, safetyCarRate: safetyCars / 50, poleWinRate: poleWins / 50, topFourWinRate: topFourWins / 50, meanPositionChange: moves / finishers, withinThreePositions: smallMoves / finishers, overtakesPerRace: overtakes / 50, raceLog }, null, 2));
-    expect(dnfs / 50).toBeGreaterThanOrEqual(1);
-    expect(dnfs / 50).toBeLessThanOrEqual(2);
-    expect(safetyCars / 50).toBeGreaterThanOrEqual(0.3);
-    expect(safetyCars / 50).toBeLessThanOrEqual(0.4);
-    expect(poleWins / 50).toBeGreaterThanOrEqual(0.4);
-    expect(poleWins / 50).toBeLessThanOrEqual(0.5);
-    expect(topFourWins / 50).toBeGreaterThanOrEqual(0.75);
-    expect(topFourWins / 50).toBeLessThanOrEqual(0.95);
+    console.log("200-RACE CALIBRATION", JSON.stringify({ teamWinRate: Object.fromEntries(Object.entries(wins).map(([id, count]) => [id, count / N])), averageFinishingPosition: Object.fromEntries(Object.entries(finishes).map(([id, positions]) => [id, +(positions.reduce((a, b) => a + b, 0) / positions.length).toFixed(2)])), dnfsPerRace: dnfs / N, noDnfRaces: noDnfs, safetyCarRate: safetyCars / N, poleWinRate: poleWins / N, topFourWinRate: topFourWins / N, meanPositionChange: moves / finishers, withinThreePositions: smallMoves / finishers, overtakesPerRace: overtakes / N }, null, 2));
+    expect(dnfs / N).toBeGreaterThanOrEqual(1);
+    expect(dnfs / N).toBeLessThanOrEqual(2);
+    expect(safetyCars / N).toBeGreaterThanOrEqual(0.3);
+    expect(safetyCars / N).toBeLessThanOrEqual(0.4);
+    // Qualifying mistakes, setup swings and a heavier driver weighting make pole less decisive than before.
+    expect(poleWins / N).toBeGreaterThanOrEqual(0.35);
+    expect(poleWins / N).toBeLessThanOrEqual(0.5);
+    expect(topFourWins / N).toBeGreaterThanOrEqual(0.75);
+    expect(topFourWins / N).toBeLessThanOrEqual(0.95);
     expect(smallMoves / finishers).toBeGreaterThan(0.75);
     expect(typicalStops / finishers).toBeGreaterThan(0.9);
     expect(noDnfs).toBeGreaterThan(3);
-  });
+  }, 30_000);
   it("keeps car gaps near 0.36s for front runners and 2.25s to backmarkers", () => {
     const season = buildTemplate(T2024, {}, {}).season;
     const c = defaultConditions(season.races[0]);
@@ -106,5 +108,106 @@ describe("car development", () => {
     expect(a).toBeGreaterThan(0); expect(b).toBeLessThan(a);
     const top = { ...mid, racePace: 95 };
     expect(developmentGain(top, 5, 20).race).toBeLessThan(a);
+  });
+});
+
+describe("qualifying realism", () => {
+  it("weights qualifying 70% car / 30% driver and keeps the race at 90 / 10", () => {
+    expect(QUALI_DRIVER_WEIGHT / (QUALI_DRIVER_WEIGHT + QUALI_TEAM_WEIGHT)).toBeCloseTo(0.3);
+    const season = buildTemplate(T2024, {}, {}).season;
+    const c = defaultConditions(season.races[0]);
+    season.ratings = { teams: { t: teamPreset("Midfield") }, drivers: { a: defaultDriver(100), b: defaultDriver(0) }, form: {} };
+    const gap = (kind: "quali" | "race") => paceLoss(season, "b", "t", 1, c, DEFAULT_SETTINGS, kind) - paceLoss(season, "a", "t", 1, c, DEFAULT_SETTINGS, kind);
+    expect(gap("quali")).toBeCloseTo(1.2);
+    expect(gap("race")).toBeCloseTo(0.4);
+  });
+
+  it("keeps the weekend setup swing inside ±0.25s at default randomness and moves both cars together", () => {
+    const season = buildTemplate(T2024, {}, {}).season;
+    vi.spyOn(Math, "random").mockImplementation(seeded(77));
+    let widest = 0, narrowest = Infinity;
+    for (let i = 0; i < 60; i++) {
+      const race = season.races[i % season.races.length];
+      const q = simulateQualifying(season, race, (i % season.races.length) + 1, defaultConditions(race), DEFAULT_SETTINGS);
+      Object.values(q.setup).forEach((v) => { widest = Math.max(widest, Math.abs(v)); narrowest = Math.min(narrowest, Math.abs(v)); });
+    }
+    expect(widest).toBeLessThanOrEqual(SETUP_WINDOW + 1e-9);
+    expect(widest).toBeGreaterThan(0.15);
+  });
+
+  it("occasionally drops a front-runner into a P12+ recovery drive, but not routinely", () => {
+    const season = buildTemplate(T2024, {}, {}).season;
+    vi.spyOn(Math, "random").mockImplementation(seeded(4242));
+    const topTeams = Object.entries(season.ratings!.teams).sort((a, b) => b[1].racePace - a[1].racePace).slice(0, 3).map(([id]) => id);
+    let weekends = 0, hits = 0, incidents = 0;
+    for (let i = 0; i < 300; i++) {
+      const race = season.races[i % season.races.length];
+      const round = (i % season.races.length) + 1;
+      const q = simulateQualifying(season, race, round, defaultConditions(race), DEFAULT_SETTINGS);
+      incidents += q.incidents.length; weekends++;
+      const bad = q.rows.some((row, pos) => pos >= 11 && topTeams.includes(teamOf(season, row.driverId, round) ?? ""));
+      hits += Number(bad);
+    }
+    expect(incidents / weekends).toBeGreaterThan(0.5);
+    expect(incidents / weekends).toBeLessThan(2.5);
+    expect(hits / weekends).toBeGreaterThan(0.03);
+    expect(hits / weekends).toBeLessThan(0.35);
+  });
+
+  it("makes no mistakes and is fully repeatable when randomness or crash probability is zero", () => {
+    const season = buildTemplate(T2024, {}, {}).season;
+    const race = season.races[0];
+    for (const st of [{ ...DEFAULT_SETTINGS, randomness: 0 }, { ...DEFAULT_SETTINGS, crash: 0, randomness: 0 }]) {
+      const a = simulateQualifying(season, race, 1, defaultConditions(race), st), b = simulateQualifying(season, race, 1, defaultConditions(race), st);
+      expect(a.incidents).toHaveLength(0);
+      expect(a.rows.map((r) => r.driverId)).toEqual(b.rows.map((r) => r.driverId));
+    }
+    vi.spyOn(Math, "random").mockImplementation(seeded(3));
+    const noCrash = Array.from({ length: 30 }, () => simulateQualifying(season, race, 1, defaultConditions(race), { ...DEFAULT_SETTINGS, crash: 0 }).incidents.length);
+    expect(Math.max(...noCrash)).toBe(0);
+  });
+
+  it("reports each incident with a session, kind and time loss", () => {
+    const season = buildTemplate(T2024, {}, {}).season;
+    vi.spyOn(Math, "random").mockImplementation(seeded(9));
+    const found = Array.from({ length: 20 }, (_, i) => simulateQualifying(season, season.races[i % season.races.length], 1, defaultConditions(season.races[0]), { ...DEFAULT_SETTINGS, crash: 100 })).flatMap((q) => q.incidents);
+    expect(found.length).toBeGreaterThan(0);
+    found.forEach((x) => { expect([1, 2, 3]).toContain(x.session); expect(["lockup", "limits", "traffic"]).toContain(x.kind); expect(x.loss).toBeGreaterThan(0.15); });
+  });
+});
+
+describe("track DNA", () => {
+  const setupGrid = () => ({ season: buildTemplate(T2024, {}, {}).season });
+  it("rates Monaco and Hungaroring as high-downforce and Monza and Spa as low-drag", () => {
+    const { season } = setupGrid();
+    const df = (circuit: string) => trackDownforce(defaultConditions({ ...season.races[0], circuit, name: circuit }));
+    expect(df("Circuit de Monaco")).toBeGreaterThan(90);
+    expect(df("Hungaroring")).toBeGreaterThan(90);
+    expect(df("Autodromo Nazionale Monza")).toBeLessThan(15);
+    expect(df("Circuit de Spa-Francorchamps")).toBeLessThan(40);
+  });
+  it("scrambles the pecking order between a downforce circuit and a speed temple", () => {
+    const { season } = setupGrid();
+    const monaco = defaultConditions({ ...season.races[0], circuit: "Circuit de Monaco", name: "Monaco" });
+    const monza = defaultConditions({ ...season.races[0], circuit: "Autodromo Nazionale Monza", name: "Italy" });
+    const ids = Object.keys(season.ratings!.teams);
+    const flat = { ...DEFAULT_SETTINGS };
+    const loss = (team: string, c: typeof monaco) => paceLoss(season, "x", team, 1, c, flat, "race");
+    season.ratings!.drivers.x = defaultDriver(85);
+    const order = (c: typeof monaco) => [...ids].sort((a, b) => loss(a, c) - loss(b, c));
+    const a = order(monaco), b = order(monza);
+    expect(a.join()).not.toBe(b.join());
+    const moves = ids.map((id) => Math.abs(a.indexOf(id) - b.indexOf(id)));
+    expect(Math.max(...moves)).toBeGreaterThanOrEqual(2);
+    const swing = ids.map((id) => Math.abs((loss(id, monaco) - loss(id, monza))));
+    expect(Math.max(...swing)).toBeGreaterThan(0.3);
+    expect(Math.max(...swing)).toBeLessThan(1.0);
+  });
+  it("keeps a team's character fixed for a given year so results stay comparable", () => {
+    const { season } = setupGrid();
+    const c = defaultConditions({ ...season.races[0], circuit: "Circuit de Monaco", name: "Monaco" });
+    season.ratings!.drivers.x = defaultDriver(85);
+    const team = Object.keys(season.ratings!.teams)[0];
+    expect(paceLoss(season, "x", team, 1, c, DEFAULT_SETTINGS, "quali")).toBe(paceLoss(season, "x", team, 1, c, DEFAULT_SETTINGS, "quali"));
   });
 });

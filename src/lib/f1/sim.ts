@@ -105,7 +105,11 @@ export function livePace(s: Season, teamId: string, round: number): number | nul
   return seen.reduce((a, v, i) => a + v * w[i], 0) / tot;
 }
 
-export interface Conditions { weather: "dry" | "wet" | "mixed"; speed: "high" | "medium" | "low"; overtaking: number; degradation: number; evolution: number; baseLap: number; laps: number }
+export interface Conditions {
+  weather: "dry" | "wet" | "mixed"; speed: "high" | "medium" | "low"; overtaking: number; degradation: number; evolution: number; baseLap: number; laps: number;
+  /** Track DNA: 0 = low-drag speed temple (Monza), 100 = max-downforce twisty (Monaco). Derived from `speed` when unset. */
+  downforce?: number;
+}
 export interface SimSettings { randomness: number; driverInfluence: number; teamInfluence: number; reliability: number; weather: number; safetyCar: number; crash: number }
 export const DEFAULT_SETTINGS: SimSettings = { randomness: 50, driverInfluence: 50, teamInfluence: 70, reliability: 50, weather: 50, safetyCar: 40, crash: 30 };
 
@@ -144,10 +148,24 @@ const TRACKS: [RegExp, Partial<Conditions>][] = [
   [/fuji/i, { speed: "high", overtaking: 45, degradation: 40, baseLap: 78 }],
 ];
 
+/** Track DNA: how much each venue rewards downforce (100) over low drag (0). */
+const TRACK_DNA: [RegExp, number][] = [
+  [/monaco/i, 100], [/hungaroring/i, 95], [/singapore|marina bay/i, 90], [/zandvoort/i, 80], [/rodr[ií]guez|mexico/i, 80],
+  [/suzuka/i, 70], [/catalunya|barcelona/i, 70], [/imola|enzo e dino/i, 70], [/madrid/i, 70], [/interlagos|carlos pace/i, 65],
+  [/silverstone/i, 65], [/magny/i, 65], [/lusail|losail/i, 65], [/americas|austin/i, 60], [/n[üu]rburgring/i, 60], [/istanbul/i, 60],
+  [/villeneuve/i, 55], [/yas marina/i, 55], [/albert park/i, 55], [/shanghai/i, 55], [/bahrain|sakhir/i, 55], [/red bull ring|a1-ring|spielberg|österreichring/i, 55], [/sepang/i, 55],
+  [/miami/i, 50], [/hockenheim/i, 50], [/fuji/i, 50], [/indianapolis/i, 40], [/spa|francorchamps/i, 30], [/jeddah/i, 30], [/baku/i, 25], [/vegas/i, 15], [/monza/i, 5],
+];
+const SPEED_DOWNFORCE = { high: 25, medium: 55, low: 85 } as const;
+/** Downforce demand of the venue (0–100); falls back to the speed class when no explicit DNA is set. */
+export const trackDownforce = (c: Pick<Conditions, "speed" | "downforce">) => clamp(c.downforce ?? SPEED_DOWNFORCE[c.speed], 0, 100);
+
 export function defaultConditions(race: Race): Conditions {
   const m = TRACKS.find(([re]) => re.test(race.circuit) || re.test(race.name))?.[1] ?? {};
   const baseLap = m.baseLap ?? 88;
-  return { weather: "dry", speed: "medium", overtaking: 50, degradation: 50, evolution: 50, laps: Math.round(5450 / baseLap), ...m, baseLap };
+  const dna = TRACK_DNA.find(([re]) => re.test(race.circuit) || re.test(race.name))?.[1];
+  const speed = m.speed ?? "medium";
+  return { weather: "dry", speed, overtaking: 50, degradation: 50, evolution: 50, laps: Math.round(5450 / baseLap), ...m, baseLap, downforce: dna ?? SPEED_DOWNFORCE[speed] };
 }
 
 // --- helpers
@@ -166,16 +184,41 @@ function wetness(c: Conditions) { return c.weather === "wet" ? 1 : c.weather ===
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const jitter = (sd: number) => clamp(gauss(), -2, 2) * sd;
-interface WeekendForm { teams: Record<string, number>; drivers: Record<string, number> }
+/** `setup` is each team's weekend setup-window swing in seconds (±0.25s at default randomness; positive = slower). */
+interface WeekendForm { teams: Record<string, number>; drivers: Record<string, number>; setup: Record<string, number> }
+export const SETUP_WINDOW = 0.25;
 const weekendForms = new WeakMap<Race, WeekendForm>();
 function newWeekendForm(s: Season, round: number, st: SimSettings): WeekendForm {
-  const form: WeekendForm = { teams: {}, drivers: {} };
+  const form: WeekendForm = { teams: {}, drivers: {}, setup: {} };
   const scale = st.randomness / 50;
   lineup(s, round).forEach((f) => {
-    form.teams[f.teamId] ??= jitter(0.13) * scale;
+    if (form.teams[f.teamId] === undefined) {
+      form.teams[f.teamId] = jitter(0.13) * scale;
+      // Nailing or missing the setup window moves both cars of a team together.
+      form.setup[f.teamId] = clamp(jitter(SETUP_WINDOW / 2) * scale, -SETUP_WINDOW * Math.max(1, scale), SETUP_WINDOW * Math.max(1, scale));
+    }
     form.drivers[f.driverId] = jitter(0.07) * scale;
   });
   return form;
+}
+
+/** Qualifying leans harder on the driver than the race does: 70% car / 30% driver instead of 90 / 10. */
+export const QUALI_TEAM_WEIGHT = 0.07, QUALI_DRIVER_WEIGHT = 0.03;
+const RACE_TEAM_WEIGHT = 0.09, RACE_DRIVER_WEIGHT = 0.01;
+
+/** Deterministic 0–1 hash so a team's car character is stable within a season. */
+function hash01(text: string) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % 10000) / 10000;
+}
+/**
+ * Car character in rating points: positive = downforce-biased (strong at Monaco), negative = low-drag (strong at Monza).
+ * Uses the straight/cornering ratings when they differ; otherwise a stable per-team, per-year character in ±8.
+ */
+export function carBias(t: TeamRatings, teamId: string, year: number) {
+  const diff = t.cornering - t.straight;
+  return Math.abs(diff) > 0.01 ? diff : (hash01(`${teamId}:${year}`) - 0.5) * 16;
 }
 
 /** Pace expressed in seconds, not a score mixed with arbitrary grid penalties. */
@@ -183,17 +226,35 @@ export function paceLoss(s: Season, driverId: string, teamId: string, round: num
   const t = teamAt(s, teamId, round);
   const d = driverR(s, driverId);
   const form = s.ratings?.form[driverId] ?? 0;
-  const speedMix = c.speed === "high" ? [0.6, 0.4] : c.speed === "low" ? [0.25, 0.75] : [0.45, 0.55];
-  const car = (kind === "quali" ? t.qualiPace : t.racePace) * 0.6 + (t.straight * speedMix[0] + t.cornering * speedMix[1]) * 0.4;
+  const car = (kind === "quali" ? t.qualiPace : t.racePace) * 0.6 + ((t.straight + t.cornering) / 2) * 0.4;
   let drv = kind === "quali" ? d.qualiPace : d.racePace * 0.7 + d.tires * 0.15 + d.consistency * 0.15;
   const w = wetness(c) * (st.weather / 50);
   drv += w * (d.wet - 80) * 0.4;
   const carW = car + w * (t.wet - 80) * 0.15;
-  return (100 - clamp(carW, 0, 100)) * 0.09 * (st.teamInfluence / 70)
-    + (100 - clamp(drv, 60, 100)) * 0.01 * (st.driverInfluence / 50) - form * 0.025;
+  const quali = kind === "quali";
+  // Track DNA: a downforce-biased car gains on twisty circuits and loses on low-drag ones (and vice versa).
+  const fit = (trackDownforce(c) - 50) / 50;
+  const dna = carBias(t, teamId, s.year) * fit * 0.04 * (st.teamInfluence / 70);
+  return (100 - clamp(carW, 0, 100)) * (quali ? QUALI_TEAM_WEIGHT : RACE_TEAM_WEIGHT) * (st.teamInfluence / 70)
+    + (100 - clamp(drv, 60, 100)) * (quali ? QUALI_DRIVER_WEIGHT : RACE_DRIVER_WEIGHT) * (st.driverInfluence / 50) - form * 0.025 - dna;
 }
 
-export interface QualiSim { rows: QualiRow[]; times: Record<string, number[]> }
+export type QualiIncidentKind = "lockup" | "limits" | "traffic";
+export interface QualiIncident { driverId: string; session: 1 | 2 | 3; kind: QualiIncidentKind; loss: number }
+export const QUALI_INCIDENT_TEXT: Record<QualiIncidentKind, string> = { lockup: "locked up into a corner", limits: "had a lap deleted for track limits", traffic: "was held up by yellow flags and traffic" };
+const INCIDENT_BASE = [0.04, 0.035, 0.022];
+
+/** Chance that a driver's session is compromised: scales with mistake rate, consistency, wet weather, the crash slider and randomness (either at 0 = no mistakes). */
+export function qualiIncidentChance(s: Season, driverId: string, session: 0 | 1 | 2, c: Conditions, st: SimSettings) {
+  const d = driverR(s, driverId);
+  return clamp(INCIDENT_BASE[session] * (0.5 + d.mistakeRate / 50) * (1.25 - d.consistency / 200) * (1 + wetness(c) * 1.2) * (st.crash / 30) * (st.randomness / 50), 0, 0.4);
+}
+function rollQualiIncident(): { kind: QualiIncidentKind; loss: number } {
+  const r = Math.random(), u = Math.random();
+  return r < 0.4 ? { kind: "lockup", loss: 0.2 + u * 0.5 } : r < 0.7 ? { kind: "limits", loss: 0.4 + u * 0.8 } : { kind: "traffic", loss: 0.5 + u * 1.1 };
+}
+
+export interface QualiSim { rows: QualiRow[]; times: Record<string, number[]>; incidents: QualiIncident[]; setup: Record<string, number> }
 
 export function simulateQualifying(s: Season, race: Race, round: number, c: Conditions, st: SimSettings): QualiSim {
   const field = lineup(s, round);
@@ -203,9 +264,16 @@ export function simulateQualifying(s: Season, race: Race, round: number, c: Cond
   const times: Record<string, number[]> = {};
   const form = newWeekendForm(s, round, st);
   weekendForms.set(race, form);
+  const incidents: QualiIncident[] = [];
   const lap = (id: string, team: string, session: number) => {
-    const loss = paceLoss(s, id, team, round, c, st, "quali") + form.teams[team] + form.drivers[id];
-    return Math.max(c.baseLap, c.baseLap + 0.5 + loss - (c.evolution / 100) * 0.08 * session
+    const loss = paceLoss(s, id, team, round, c, st, "quali") + form.teams[team] + form.drivers[id] + (form.setup[team] ?? 0);
+    let mistake = 0;
+    if (Math.random() < qualiIncidentChance(s, id, session as 0 | 1 | 2, c, st)) {
+      const hit = rollQualiIncident();
+      mistake = hit.loss;
+      incidents.push({ driverId: id, session: (session + 1) as 1 | 2 | 3, kind: hit.kind, loss: +hit.loss.toFixed(3) });
+    }
+    return Math.max(c.baseLap, c.baseLap + 0.5 + loss + mistake - (c.evolution / 100) * 0.08 * session
       + jitter(0.07) * (st.randomness / 50) + wetness(c) * c.baseLap * 0.1);
   };
   let pool = field.map((f) => ({ ...f, t: 0 }));
@@ -224,7 +292,7 @@ export function simulateQualifying(s: Season, race: Race, round: number, c: Cond
   const byQ = (k: number) => Object.entries(times).filter(([, t]) => t.length === k + 1).sort((a, b) => a[1][k] - b[1][k]).map(([id]) => id);
   order.push(...byQ(2), ...byQ(1), ...byQ(0));
   const rows: QualiRow[] = order.map((id) => ({ driverId: id, q1: lapStr(times[id][0]), q2: times[id][1] ? lapStr(times[id][1]) : "", q3: times[id][2] ? lapStr(times[id][2]) : "", penalty: 0 }));
-  return { rows, times };
+  return { rows, times, incidents, setup: form.setup };
 }
 
 const MECH = ["Engine", "Gearbox", "Hydraulics", "Electrical", "Power unit", "Brakes", "Suspension", "Puncture"];
@@ -278,7 +346,7 @@ export function simulateRace(s: Season, race: Race, round: number, c: Conditions
     const firstStop = Math.round(laps * (twoStops ? 0.29 : 0.44) + jitter(2.5));
     const stops = stopCount === 2 ? [clamp(firstStop, 3, laps - 3), clamp(Math.round(laps * 0.65 + jitter(2)), firstStop + 3, laps - 2)] : stopCount === 1 ? [clamp(firstStop, 3, laps - 2)] : [];
     return { id: f.driverId, grid: gi + 1, d, t, elapsed: gi * 0.27 + jitter(0.5) * randomScale - (d.starts - 80) * 0.01, age: 0, compound, stops, pits: 0, retired: false, retireLap, reason, done: 0, led: 0, bestLap: Infinity,
-      pace: paceLoss(s, f.driverId, f.teamId, round, c, st, "race") + (form.teams[f.teamId] ?? 0) + (form.drivers[f.driverId] ?? 0) + jitter(0.45) * randomScale };
+      pace: paceLoss(s, f.driverId, f.teamId, round, c, st, "race") + (form.teams[f.teamId] ?? 0) + (form.setup[f.teamId] ?? 0) * 0.35 + (form.drivers[f.driverId] ?? 0) + jitter(0.45) * randomScale };
   });
   let order = [...cars];
   for (let lap = 1; lap <= laps; lap++) {
