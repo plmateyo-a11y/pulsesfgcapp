@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Dices, FlaskConical, GitBranch, Loader2, Play, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Flag } from "./bits";
+import { Flag, TeamLink } from "./bits";
 import { useStudio } from "@/lib/f1/store";
 import { LAB_MODES, forkLab, labRows, runLab, type LabAttempt, type LabMode } from "@/lib/f1/lab";
 import { lineup, resultPoints } from "@/lib/f1/compute";
@@ -40,6 +40,7 @@ export function RaceLab({ season, settings }: { season: Season; settings: SimSet
     } catch { setError("The experiment could not finish. Your season is unchanged."); }
     finally { setBusy(0); }
   };
+  const labTeam = (driverId: string) => (race ? lineup(season, season.races.indexOf(race) + 1).find((x) => x.driverId === driverId)?.teamId : undefined);
   const reset = () => { setAttempts([]); setSelected(""); setSaved(false); };
   if (!race) return <p className="text-muted-foreground">No available races.</p>;
   return (
@@ -71,7 +72,7 @@ export function RaceLab({ season, settings }: { season: Season; settings: SimSet
           <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={!!busy} onClick={() => { const copy = forkLab(season, active, uid()); useStudio.getState().addSeason(copy); setSaved(true); }}><GitBranch /> {saved ? "Season copy saved" : "Save as season copy"}</Button>{saved && <Button variant="ghost" onClick={() => navigate({ to: "/" })}>Season archive</Button>}</div>
         </div>
         <div className="text-xs text-muted-foreground">{active.safetyCars} safety cars · {active.race.circuit}</div>
-        <div className="panel overflow-x-auto"><table className="data-table"><thead><tr><th>Pos</th><th>Driver</th><th className="r">Grid</th><th className="r">Time / reason</th><th className="r">Pts</th></tr></thead><tbody>{active.race.results.map((r, i) => <tr key={r.driverId}><td className={`num ${r.status !== "FIN" ? "text-destructive" : i === 0 ? "text-gold" : ""}`}>{r.status === "FIN" ? i + 1 : r.status}</td><td>{drivers[r.driverId]?.name ?? r.driverId}</td><td className="r num">{r.grid}</td><td className="r num">{r.time}</td><td className="r num">{resultPoints(season.points, r, i)}</td></tr>)}</tbody></table></div>
+        <div className="panel overflow-x-auto"><table className="data-table"><thead><tr><th>Pos</th><th>Driver</th><th>Team</th><th className="r">Grid</th><th className="r">Time / reason</th><th className="r">Pts</th></tr></thead><tbody>{active.race.results.map((r, i) => <tr key={r.driverId}><td className={`num ${r.status !== "FIN" ? "text-destructive" : i === 0 ? "text-gold" : ""}`}>{r.status === "FIN" ? i + 1 : r.status}</td><td>{drivers[r.driverId]?.name ?? r.driverId}</td><td>{labTeam(r.driverId) ? <TeamLink seasonId={season.id} teamId={labTeam(r.driverId)!} /> : "—"}</td><td className="r num">{r.grid}</td><td className="r num">{r.time}</td><td className="r num">{resultPoints(season.points, r, i)}</td></tr>)}</tbody></table></div>
       </section>}
     </div>
   );
