@@ -45,20 +45,6 @@ const Root = forwardRef<SVGSVGElement, { s: GraphicSettings; children: React.Rea
   return <svg ref={ref} xmlns="http://www.w3.org/2000/svg" width={s.width} height={s.height} viewBox={`0 0 ${s.width} ${s.height}`} style={{ display: "block" }}>{children}</svg>;
 });
 
-/** A stylised helmet in team colours with the car number on the side. Not a licensed helmet design. */
-function Helmet({ x, y, size, color, number, stripe }: { x: number; y: number; size: number; color: string; number: number | null; stripe: string }) {
-  const k = size / 60;
-  return (
-    <g transform={`translate(${x} ${y}) scale(${k})`}>
-      <path d="M3 28 C3 11 16 2 31 2 C47 2 58 13 58 28 L58 38 C58 42 55 45 51 45 L13 45 C7 45 3 41 3 35 Z" fill={color} />
-      <path d="M31 14 L58 14 L58 29 L25 29 C25 21 27 17 31 14 Z" fill="#0b0b10" />
-      <path d="M31 14 L58 14 L58 18 L28 18 Z" fill="#fff" opacity={0.18} />
-      <rect x={3} y={35} width={55} height={4} fill={stripe} opacity={0.9} />
-      {number != null && <text x={17} y={31} fontFamily="monospace" fontWeight={900} fontSize={13} fill="#fff" textAnchor="middle" stroke="#0008" strokeWidth={0.6}>{number}</text>}
-    </g>
-  );
-}
-
 function TyreChip({ x, y, r, tyre, font }: { x: number; y: number; r: number; tyre: Tyre | null; font: string }) {
   const c = tyre ? TYRE_COLOR[tyre] : "#777";
   return (
@@ -91,17 +77,34 @@ export const StartingGridCard = forwardRef<SVGSVGElement, Common & { slots: Grid
             const d = drivers[g.driverId];
             const tone = g.pos === 1 ? s.gold : g.pos === 2 ? s.silver : g.pos === 3 ? s.bronze : s.other;
             const name = surname(d);
+            const givenName = given(d);
+            const numText = g.number != null ? `#${g.number}` : "";
+
             return (
               <g key={g.driverId}>
                 <rect x={x} y={y} width={colW} height={h} rx={h * 0.08} fill={s.shape} opacity={0.85} />
                 <rect x={x} y={y} width={h * 0.07} height={h} fill={color} />
-                <text x={x + h * 0.17} y={y + h * 0.66} fontFamily={font} fontWeight={900} fontSize={g.pos > 9 ? h * 0.44 : h * 0.56} fill={tone}>{g.pos}</text>
-                <Helmet x={x + h * 0.88} y={y + h * 0.16} size={h * 0.68} color={color} number={g.number} stripe={s.accent} />
-                <text x={x + h * 1.68} y={y + h * 0.4} fontFamily={font} fontWeight={600} fontSize={h * 0.2} fill={s.silver} opacity={0.75}>{given(d)}</text>
-                <text x={x + h * 1.68} y={y + h * 0.68} fontFamily={font} fontWeight={900} fontSize={fit(h * 0.34, name, 9)} fill={s.other}>{name}</text>
-                <text x={x + h * 1.68} y={y + h * 0.88} fontFamily={font} fontWeight={600} fontSize={fit(h * 0.17, team?.constructor ?? "", 16)} fill={color} letterSpacing={h * 0.01}>{(team?.constructor ?? "").toUpperCase()}</text>
+                {/* Position number */}
+                <text x={x + h * 0.16} y={y + h * 0.66} fontFamily={font} fontWeight={900} fontSize={g.pos > 9 ? h * 0.44 : h * 0.54} fill={tone}>{g.pos}</text>
+                
+                {/* Driver Info: Clean typography starting right after the grid number */}
+                <text x={x + h * 0.78} y={y + h * 0.38} fontFamily={font} fontWeight={600} fontSize={h * 0.19} fill={s.silver} opacity={0.75}>
+                  {givenName}{numText ? ` · ${numText}` : ""}
+                </text>
+                <text x={x + h * 0.78} y={y + h * 0.68} fontFamily={font} fontWeight={900} fontSize={fit(h * 0.32, name, 8)} fill={s.other}>
+                  {name}
+                </text>
+                <text x={x + h * 0.78} y={y + h * 0.88} fontFamily={font} fontWeight={600} fontSize={fit(h * 0.17, team?.constructor ?? "", 16)} fill={color} letterSpacing={h * 0.01}>
+                  {(team?.constructor ?? "").toUpperCase()}
+                </text>
+
+                {/* Tyre Chip & Time */}
                 <TyreChip x={x + colW - h * 0.42} y={y + h * 0.4} r={h * 0.2} tyre={g.tyre} font={font} />
-                {g.time && <text x={x + colW - h * 0.1} y={y + h * 0.86} fontFamily={font} fontWeight={600} fontSize={h * 0.17} fill={s.silver} opacity={0.8} textAnchor="end">{g.time}</text>}
+                {g.time && (
+                  <text x={x + colW - h * 0.12} y={y + h * 0.86} fontFamily={font} fontWeight={600} fontSize={h * 0.17} fill={s.silver} opacity={0.8} textAnchor="end">
+                    {g.time}
+                  </text>
+                )}
               </g>
             );
           });
@@ -123,7 +126,7 @@ export const ChampionshipDuelCard = forwardRef<SVGSVGElement, Common & { duel: D
           const ca = colorOf(teams, a.teamId, s.gold);
           let cb = colorOf(teams, b.teamId, s.silver);
           if (a.teamId === b.teamId || cb === ca) cb = s.accent;
-          const mid = W / 2, panelW = (W - pad * 2) / 2 - W * 0.01;
+          const mid = W / 2, panelW = (W - pad * 2) / 2 - W * 0.018;
           const headH = (bottom - top) * 0.31;
           const side = (d: DuelSide, color: string, right: boolean) => {
             const dr = drivers[d.driverId], x = right ? W - pad : pad, anchor = right ? "end" : "start", name = surname(dr);
@@ -133,8 +136,8 @@ export const ChampionshipDuelCard = forwardRef<SVGSVGElement, Common & { duel: D
                 <rect x={right ? W - pad - panelW : pad} y={top} width={panelW} height={headH} fill={s.shape} opacity={0.85} />
                 <rect x={right ? W - pad - W * 0.012 : pad} y={top} width={W * 0.012} height={headH} fill={color} />
                 <text x={px0} y={top + headH * 0.15} fontFamily={font} fontWeight={700} fontSize={W * 0.022} fill={s.silver} opacity={0.75} textAnchor={anchor}>P{d.position} · {(teams[d.teamId ?? ""]?.constructor ?? "").toUpperCase()}</text>
-                <text x={px0} y={top + headH * 0.35} fontFamily={font} fontWeight={600} fontSize={W * 0.026} fill={s.other} opacity={0.8} textAnchor={anchor}>{given(dr)}</text>
-                <text x={px0} y={top + headH * 0.64} fontFamily={font} fontWeight={900} fontSize={fit(W * 0.075, name, 8)} fill={s.other} textAnchor={anchor}>{name}</text>
+                <text x={px0} y={top + headH * 0.35} fontFamily={font} fontWeight={600} fontSize={W * 0.024} fill={s.other} opacity={0.8} textAnchor={anchor}>{given(dr)}</text>
+                <text x={px0} y={top + headH * 0.64} fontFamily={font} fontWeight={900} fontSize={fit(W * 0.054, name, 6)} fill={s.other} textAnchor={anchor}>{name}</text>
                 <text x={px0} y={top + headH * 0.94} fontFamily={font} fontWeight={900} fontSize={ptsSize} fill={color} textAnchor={anchor}>{d.points}</text>
                 <text x={right ? px0 - ptsW : px0 + ptsW} y={top + headH * 0.94} fontFamily={font} fontWeight={700} fontSize={W * 0.022} fill={s.silver} textAnchor={anchor}>PTS</text>
               </g>
@@ -150,7 +153,9 @@ export const ChampionshipDuelCard = forwardRef<SVGSVGElement, Common & { duel: D
           return (
             <>
               {side(a, ca, false)}{side(b, cb, true)}
-              <text x={mid} y={top + headH * 0.55} fontFamily={font} fontWeight={900} fontSize={W * 0.05} fill={s.accent} textAnchor="middle">VS</text>
+              {/* Center VS pill badge */}
+              <circle cx={mid} cy={top + headH * 0.48} r={W * 0.036} fill="#0b0b10" stroke={s.accent} strokeWidth={W * 0.003} />
+              <text x={mid} y={top + headH * 0.495} fontFamily={font} fontWeight={900} fontSize={W * 0.025} fill={s.accent} textAnchor="middle">VS</text>
               <text x={mid} y={top + headH * 0.8} fontFamily={font} fontWeight={700} fontSize={W * 0.02} fill={s.silver} textAnchor="middle" opacity={0.8}>{duel.gap === 0 ? "LEVEL" : `${Math.abs(duel.gap)} PT GAP`}</text>
               {stats.map(([label, va, vb], i) => {
                 const y = rowsTop + i * rowH, m = Math.max(1, va, vb);
@@ -221,9 +226,10 @@ export const WeekendRecapCard = forwardRef<SVGSVGElement, Common & { recap: Reca
                     <rect x={pad} y={yy} width={W * 0.012} height={h} fill={color} />
                     <text x={pad + W * 0.04} y={yy + h * 0.72} fontFamily={font} fontWeight={900} fontSize={h * 0.7} fill={tones[i]}>{p.pos}</text>
                     <text x={pad + W * 0.15} y={yy + h * 0.36} fontFamily={font} fontWeight={600} fontSize={h * 0.18} fill={s.silver} opacity={0.8}>{given(drivers[p.driverId])}</text>
-                    <text x={pad + W * 0.15} y={yy + h * 0.8} fontFamily={font} fontWeight={900} fontSize={fit(h * 0.42, name, 12)} fill={s.other}>{name}</text>
-                    <text x={W - pad - W * 0.03} y={yy + h * 0.45} fontFamily={font} fontWeight={700} fontSize={h * 0.2} fill={color} textAnchor="end">{(teams[p.teamId ?? ""]?.constructor ?? "").toUpperCase()}</text>
-                    <text x={W - pad - W * 0.03} y={yy + h * 0.8} fontFamily={font} fontWeight={800} fontSize={h * 0.28} fill={s.silver} textAnchor="end">{p.time}</text>
+                    {/* Sized so it never touches the time on the right */}
+                    <text x={pad + W * 0.15} y={yy + h * 0.8} fontFamily={font} fontWeight={900} fontSize={fit(h * 0.35, name, 7)} fill={s.other}>{name}</text>
+                    <text x={W - pad - W * 0.03} y={yy + h * 0.42} fontFamily={font} fontWeight={700} fontSize={h * 0.18} fill={color} textAnchor="end">{(teams[p.teamId ?? ""]?.constructor ?? "").toUpperCase()}</text>
+                    <text x={W - pad - W * 0.03} y={yy + h * 0.8} fontFamily={font} fontWeight={800} fontSize={h * 0.24} fill={s.silver} textAnchor="end">{p.time}</text>
                   </g>
                 );
               })}
