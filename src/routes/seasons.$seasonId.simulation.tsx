@@ -8,10 +8,11 @@ import { computeSeason, isRaceDone, lineup, seasonTeamIds } from "@/lib/f1/compu
 import { pad2, uid } from "@/lib/f1/format";
 import {
   DEFAULT_SETTINGS, DRIVER_RATING_KEYS, FORMS, QUALI_INCIDENT_TEXT, TEAM_RATING_KEYS, TIER_NAMES, defaultConditions, driverR, ensureRatings,
-  simulateWeekend, teamAt, teamPreset, teamR, trackDownforce, type Conditions, type QualiSim, type SimSettings,
+  simulateWeekend, teamAt, teamPreset, teamR, trackDownforce, type Conditions, type QualiSim, type RaceReplay, type SimSettings,
 } from "@/lib/f1/sim";
 import type { Race, Season } from "@/lib/f1/types";
 import { RaceLab } from "@/components/f1/RaceLab";
+import { RaceViewer } from "@/components/f1/RaceViewer";
 import { AiStats, CarModePicker } from "@/components/f1/AiStats";
 import { Button } from "@/components/ui/button";
 
@@ -75,6 +76,8 @@ function Weekend({ season, st, setSt }: { season: Season; st: SimSettings; setSt
   const [last, setLast] = useState<{ quali?: boolean; race?: boolean } | null>(null);
   const [log, setLog] = useState<{ sc: number; incidents: string[] } | null>(null);
   const [qlog, setQlog] = useState<Pick<QualiSim, "incidents" | "setup"> | null>(null);
+  const [replay, setReplay] = useState<RaceReplay | null>(null);
+  const [watching, setWatching] = useState(false);
   if (!race) return <Empty>Add races to the calendar first.</Empty>;
   const c = cond ?? defaultConditions(race);
   const round = season.races.indexOf(race) + 1;
@@ -87,6 +90,8 @@ function Weekend({ season, st, setSt }: { season: Season; st: SimSettings; setSt
     const rr = out?.r;
     setLog(rr ? { sc: rr.safetyCars, incidents: rr.incidents } : null);
     if (out?.q) setQlog({ incidents: out.q.incidents, setup: out.q.setup });
+    // The result is saved straight away; the viewer replays it lap by lap and the classification appears at the flag.
+    if (rr?.replay) { setReplay(rr.replay); setWatching(true); }
   };
   const ln = lineup(season, round);
   const teamIdOf = (driverId: string) => ln.find((x) => x.driverId === driverId)?.teamId;
@@ -98,7 +103,7 @@ function Weekend({ season, st, setSt }: { season: Season; st: SimSettings; setSt
       <aside className="min-w-0 space-y-4 text-sm">
         <div className="panel grid gap-3 p-3">
           <div className="eyebrow">Race</div>
-          <select className="field w-full" value={raceId} onChange={(e) => { setRaceId(e.target.value); setCond(null); setLog(null); setQlog(null); }}>
+          <select className="field w-full" value={raceId} onChange={(e) => { setRaceId(e.target.value); setCond(null); setLog(null); setQlog(null); setReplay(null); setWatching(false); }}>
             {races.map((r) => <option key={r.id} value={r.id}>R{pad2(season.races.indexOf(r) + 1)} {r.name}{isRaceDone(r) ? " ✓" : ""}</option>)}</select>
           <div className="eyebrow">Conditions</div>
           <div className="flex gap-1">{(["dry", "wet", "mixed"] as const).map((w) => <button key={w} className={`btn btn-sm min-w-0 flex-1 px-1 capitalize ${c.weather === w ? "btn-primary" : ""}`} onClick={() => setC({ weather: w })}>{w}</button>)}</div>
@@ -138,8 +143,12 @@ function Weekend({ season, st, setSt }: { season: Season; st: SimSettings; setSt
             {qlog && <QualiDrama season={season} race={race} qlog={qlog} />}
           </div>
         )}
-        {isRaceDone(race) && (
+        {replay && watching && <RaceViewer replay={replay} teamOf={teamIdOf} onFinish={() => setWatching(false)} />}
+        {isRaceDone(race) && !watching && (
           <div>
+            <div className="mb-2 flex items-center gap-3">
+            {replay && <button className="btn btn-sm btn-ghost" onClick={() => setWatching(true)}><Play size={14} /> Watch replay</button>}
+            </div>
             <h2 className="eyebrow mb-2">Race {log ? `· ${log.sc} safety car${log.sc === 1 ? "" : "s"}` : ""}</h2>
             <div className="panel overflow-x-auto"><table className="data-table">
               <thead><tr><th>Pos</th><th>Driver</th><th>Team</th><th className="r">Grid</th><th className="r">Laps</th><th className="r">Time / reason</th><th className="r">Pits</th><th>FL</th></tr></thead>

@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Copy, Download, Save, Trash2 } from "lucide-react";
-import { teamOf } from "@/lib/f1/compute";
+import { isRaceDone, teamOf } from "@/lib/f1/compute";
+import { championshipDuel, startingGrid, weekendRecap } from "@/lib/f1/broadcast";
+import { ChampionshipDuelCard, StartingGridCard, WeekendRecapCard } from "@/components/f1/BroadcastCards";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { useStudio } from "@/lib/f1/store";
 import { PageTitle, Empty } from "@/components/f1/bits";
@@ -18,6 +20,8 @@ export const Route = createFileRoute("/seasons/$seasonId/graphics")({
 
 type Mode = "driver" | "team" | "season";
 type Session = "race" | "quali";
+type Card = "results" | "grid" | "duel" | "recap";
+const CARDS: [Card, string][] = [["results", "Results"], ["grid", "Starting grid"], ["duel", "Title duel"], ["recap", "Weekend recap"]];
 /** Qualifying position: order of the stored qualifying sheet, falling back to the race grid. */
 function qualiPos(race: Race, driverId: string): number | null {
   const qi = race.quali.findIndex((q) => q.driverId === driverId);
@@ -58,6 +62,11 @@ function Graphics() {
   const boxRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.4);
   const [flags, setFlags] = useState<Record<string, string>>({});
+  const [card, setCard] = useState<Card>("results");
+  const [raceId, setRaceId] = useState("");
+  const [duelA, setDuelA] = useState("");
+  const [duelB, setDuelB] = useState("");
+  const [gridCars, setGridCars] = useState(20);
   const countryKey = season?.races.map((r) => r.country).join(",") ?? "";
   useEffect(() => {
     const codes = [...new Set(countryKey.split(",").filter(Boolean))];
@@ -111,6 +120,13 @@ function Graphics() {
     return races.map((r) => ({ key: r.id, flag: flags[r.country] ?? "", label: (drivers[r.results[0].driverId]?.name.split(" ").pop() ?? "?").toUpperCase(), tone: "gold" as const }));
   }, [season, stats, mode, session, target, excluded, drivers, flags, s.qualiFormat]);
 
+  // Broadcast cards: the race they describe, and their data.
+  const cardRaces = useMemo(() => (season ? season.races.filter((r) => r.status !== "cancelled" && (card === "grid" ? r.quali.length || r.results.length : isRaceDone(r))) : []), [season, card]);
+  const cardRace = cardRaces.find((r) => r.id === raceId) ?? cardRaces[cardRaces.length - 1];
+  const gridSlots = useMemo(() => (season && cardRace ? startingGrid(season, cardRace) : []), [season, cardRace]);
+  const recap = useMemo(() => (season && cardRace ? weekendRecap(season, cardRace) : null), [season, cardRace]);
+  const duel = useMemo(() => (season && stats ? championshipDuel(season, stats, duelA || undefined, duelB || undefined) : null), [season, stats, duelA, duelB]);
+
   if (!season || !stats) return null;
   const autoTitle = mode === "driver" ? drivers[target]?.name ?? "" : mode === "team" ? teams[target]?.constructor ?? "" : (session === "quali" ? "Pole sitters" : "Race winners");
   const finalTitle = title || (mode !== "season" && session === "quali" ? `${autoTitle} · Qualifying` : autoTitle);
@@ -121,7 +137,7 @@ function Graphics() {
     : `${stats.completed} races · Champion ${drivers[stats.driverStandings[0]?.id]?.name ?? "—"}`;
   const logo = mode === "team" ? teams[target]?.logo : mode === "driver" ? driverLogo ?? teams[stats.drivers[target]?.teamIds.at(-1) ?? ""]?.logo : undefined;
   const set = (p: Partial<GraphicSettings>) => setS((x) => ({ ...x, ...p }));
-  const fname = `${season.year}-${(finalTitle).replace(/\s+/g, "-").toLowerCase() || "graphic"}`;
+  const fname = `${season.year}-${card === "results" ? "" : `${card}-`}${(finalTitle).replace(/\s+/g, "-").toLowerCase() || "graphic"}`;
 
   const exportImg = async (kind: "png" | "jpg" | "svg" | "clip") => {
     const node = svgRef.current;
@@ -156,10 +172,20 @@ function Graphics() {
         <button className="btn" onClick={() => exportImg("jpg")}>JPG</button>
         <button className="btn" onClick={() => exportImg("svg")}>SVG</button>
         <button className="btn" onClick={() => exportImg("clip")}><Copy size={14} /> {copied ? "Copied!" : "Copy image"}</button>
-      </>}>Result graphic</PageTitle>
+      </>}>Broadcast graphics</PageTitle>
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
         <aside className="space-y-4 text-sm">
-          <Group label="Subject">
+          <Group label="Card">
+            <div className="grid grid-cols-2 gap-1">{CARDS.map(([k, l]) => <button key={k} className={`btn btn-sm justify-center ${card === k ? "btn-primary" : ""}`} onClick={() => setCard(k)} aria-pressed={card === k}>{l}</button>)}</div>
+            {card !== "results" && card !== "duel" && <select className="field w-full" aria-label="Race" value={cardRace?.id ?? ""} onChange={(e) => setRaceId(e.target.value)}>{cardRaces.map((r) => <option key={r.id} value={r.id}>R{season.races.indexOf(r) + 1} · {r.name}</option>)}</select>}
+            {card === "grid" && <label className="grid gap-1"><span className="flex justify-between text-xs text-muted-foreground">Cars shown<span className="num">{Math.min(gridCars, gridSlots.length || gridCars)}</span></span><input type="range" min={2} max={Math.max(2, gridSlots.length || 20)} step={2} value={gridCars} onChange={(e) => setGridCars(+e.target.value)} /></label>}
+            {card === "duel" && stats.driverStandings.length > 1 && <div className="grid gap-1">
+              <select className="field w-full" aria-label="Driver A" value={duel?.a.driverId ?? ""} onChange={(e) => setDuelA(e.target.value)}>{stats.driverStandings.map((d) => <option key={d.id} value={d.id}>{drivers[d.id]?.name}</option>)}</select>
+              <select className="field w-full" aria-label="Driver B" value={duel?.b.driverId ?? ""} onChange={(e) => setDuelB(e.target.value)}>{stats.driverStandings.map((d) => <option key={d.id} value={d.id}>{drivers[d.id]?.name}</option>)}</select>
+            </div>}
+            {card !== "results" && <input className="field w-full" placeholder="Custom title" value={title} onChange={(e) => setTitle(e.target.value)} />}
+          </Group>
+          {card === "results" && <Group label="Subject">
             <div className="flex gap-1">{(["driver", "team", "season"] as Mode[]).map((m) => <button key={m} className={`btn btn-sm flex-1 ${mode === m ? "btn-primary" : ""}`} onClick={() => setMode(m)}>{m === "season" ? "Season" : m === "driver" ? "Driver" : "Team"}</button>)}</div>
             <div className="flex gap-1">{(["race", "quali"] as Session[]).map((m) => <button key={m} className={`btn btn-sm flex-1 ${session === m ? "btn-primary" : ""}`} onClick={() => setSession(m)}>{m === "race" ? "Race results" : "Qualifying"}</button>)}</div>
             {session === "quali" && mode !== "season" && <div className="flex gap-1">{QUALI_FORMATS.map(([f, l]) => <button key={f} className={`btn btn-sm flex-1 ${s.qualiFormat === f || (!s.qualiFormat && f === "q") ? "btn-primary" : ""}`} onClick={() => set({ qualiFormat: f })}>{l}</button>)}</div>}
@@ -167,7 +193,7 @@ function Graphics() {
               {mode === "driver" ? stats.driverStandings.map((d) => <option key={d.id} value={d.id}>{drivers[d.id]?.name}</option>)
                 : stats.teamStandings.map((t) => <option key={t.id} value={t.id}>{teams[t.id]?.constructor}</option>)}</select><button className="btn btn-sm" title="Next" aria-label="Next" onClick={() => step(1)}><ChevronRight size={12} /></button></div>}
             <input className="field w-full" placeholder={`Title: ${autoTitle}`} value={title} onChange={(e) => setTitle(e.target.value)} />
-          </Group>
+          </Group>}
           <Group label="Graphic preset (font, size, style, colours)">
             <div className="flex gap-1">
               <select className="field flex-1" value={tplId} onChange={(e) => { setTplId(e.target.value); const t = templates.find((x) => x.id === e.target.value); if (t) setS(t.settings); }}>
@@ -209,21 +235,35 @@ function Graphics() {
             <label className="flex items-center gap-2"><input type="checkbox" checked={s.watermark} onChange={(e) => set({ watermark: e.target.checked })} /> Creator watermark</label>
             {s.watermark && <input className="field w-full" value={s.watermarkText} onChange={(e) => set({ watermarkText: e.target.value })} />}
           </Group>
-          <Group label={`Races (${items.length})`}>
+          {card === "results" && <Group label={`Races (${items.length})`}>
             <div className="flex gap-1"><button className="btn btn-sm" onClick={() => setExcluded(new Set())}>All</button><button className="btn btn-sm" onClick={() => setExcluded(new Set(season.races.map((r) => r.id)))}>None</button></div>
             <div className="grid max-h-48 grid-cols-2 gap-x-2 overflow-auto">
               {season.races.map((r) => <label key={r.id} className="flex items-center gap-1 text-xs"><input type="checkbox" checked={!excluded.has(r.id)} onChange={() => setExcluded((x) => { const n = new Set(x); n.has(r.id) ? n.delete(r.id) : n.add(r.id); return n; })} /><Flag code={r.country} /> {r.name.replace(" Grand Prix", "")}</label>)}
             </div>
-          </Group>
+          </Group>}
         </aside>
         <div ref={boxRef} className="min-w-0">
-          {items.length === 0 ? <Empty>No results to show for this selection yet. Enter race results first.</Empty> : (
-            <div style={{ width: s.width * scale, height: s.height * scale }} className="mx-auto overflow-hidden border shadow-2xl">
-              <div style={{ width: s.width, height: s.height, transform: `scale(${scale})`, transformOrigin: "top left" }}>
-                <ResultGraphic ref={svgRef} s={s} year={season.year} title={finalTitle} subtitle={sub} items={items} logo={logo} />
+          {(() => {
+            const common = { s, year: season.year, drivers, teams };
+            let body: React.ReactNode = null, empty = "No results to show for this selection yet. Enter race results first.";
+            if (card === "results") { if (items.length) body = <ResultGraphic ref={svgRef} s={s} year={season.year} title={finalTitle} subtitle={sub} items={items} logo={logo} />; }
+            else if (card === "grid") {
+              empty = "Run qualifying or a race first to set the starting grid.";
+              if (cardRace && gridSlots.length) body = <StartingGridCard ref={svgRef} {...common} title={title || "Starting grid"} subtitle={`R${season.races.indexOf(cardRace) + 1} · ${cardRace.name} · ${cardRace.circuit}`} slots={gridSlots} cars={gridCars} />;
+            } else if (card === "duel") {
+              empty = "A championship duel needs at least two drivers with results.";
+              if (duel && duel.rounds.length) body = <ChampionshipDuelCard ref={svgRef} {...common} title={title || "Championship duel"} subtitle={`${drivers[duel.a.driverId]?.name.split(" ").pop()} vs ${drivers[duel.b.driverId]?.name.split(" ").pop()} · after round ${duel.rounds[duel.rounds.length - 1].round}`} duel={duel} />;
+            } else {
+              empty = "Finish a race to build its weekend recap.";
+              if (recap && cardRace) body = <WeekendRecapCard ref={svgRef} {...common} title={title || cardRace.name} subtitle={`R${recap.round} · ${cardRace.circuit}${cardRace.date ? ` · ${cardRace.date}` : ""}`} recap={recap} flag={flags[cardRace.country]} />;
+            }
+            if (!body) return <Empty>{empty}</Empty>;
+            return (
+              <div style={{ width: s.width * scale, height: s.height * scale }} className="mx-auto overflow-hidden border shadow-2xl">
+                <div style={{ width: s.width, height: s.height, transform: `scale(${scale})`, transformOrigin: "top left" }}>{body}</div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
       </div>
     </div>

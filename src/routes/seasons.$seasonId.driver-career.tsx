@@ -8,6 +8,7 @@ import { uid } from "@/lib/f1/format";
 import { driverR } from "@/lib/f1/sim";
 import { TRAIN_COST, careerSeasonCopy, contractOffers, nextRace, playWeekend, startCareer, train } from "@/lib/f1/driverMode";
 import { advanceSeason, hasHistoricalNext } from "@/lib/f1/progression";
+import { PressPanel, RdPanel, StatusPanel } from "@/components/f1/CareerDepthPanels";
 import type { CareerWeekendDecision, TrainingAttribute } from "@/lib/f1/types";
 
 export const Route = createFileRoute("/seasons/$seasonId/driver-career")({
@@ -111,7 +112,7 @@ function DriverCareerPage() {
   const d = stats.drivers[c.driverId];
   const r = driverR(season, c.driverId);
   const done = !race;
-  const offers = done ? contractOffers(season, c.reputation) : [];
+  const offers = done ? contractOffers(season, c.reputation, c.interest, c.marketValue) : [];
   const finalSeason = c.seasonNumber >= c.totalSeasons;
 
   const play = () => update((s) => { const out = playWeekend(s, dec); if (out) setLast(`${out.race.name}: ${out.pos ? `P${out.pos}` : out.status}${out.beatMate ? " — ahead of your teammate" : ""}`); });
@@ -135,6 +136,7 @@ function DriverCareerPage() {
           <div key={l} className="panel p-3"><div className="eyebrow">{l}</div><div className="num truncate text-xl">{v}</div></div>))}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
+        <PressPanel season={season} update={update} />
         {!done ? (
           <section className="panel grid content-start gap-3 p-4 text-sm">
             <div className="eyebrow">Round {round} · {race.name}</div>
@@ -165,6 +167,8 @@ function DriverCareerPage() {
               <button className="btn btn-sm" disabled={c.developmentPoints < TRAIN_COST || r[k] >= 99} onClick={() => update((s) => { train(s, k); })}>+1</button>
             </div>))}
         </section>
+        <StatusPanel season={season} teams={teams} drivers={drivers} />
+        <RdPanel season={season} update={update} />
         {season.offseason && season.offseason.report.length > 0 && (
           <section className="panel grid content-start gap-1 p-4 text-sm lg:col-span-2">
             <div className="eyebrow">{season.offseason.mode === "historical" ? `${season.year} season — real-world changes` : `Silly season — ${season.year} grid and calendar`}</div>
