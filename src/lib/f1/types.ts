@@ -41,6 +41,10 @@ export interface Result {
   lapsLed: number;
   reason?: string;
   pits?: number;
+  /** Tyre compound the car started the race on (simulated races only). */
+  startTyre?: "soft" | "medium" | "hard";
+  /** Time of the fastest lap, set on the fastest car of a simulated race. */
+  fastestLapTime?: string;
 }
 
 export interface QualiRow {
@@ -144,13 +148,45 @@ export interface DriverCareer {
   developmentPoints: number;
   weekend: Record<string, CareerWeekendDecision>;
   log: string[];
+  /** 0–100: how the garage feels about you. Drives R&D yield. */
+  teamMorale?: number;
+  /** 0–100: your standing on the driver market; sets what rivals will offer. */
+  marketValue?: number;
+  /** 0–100 per rival team: how keen they are to sign you. Fades over time. */
+  interest?: Record<string, number>;
+  /** Pecking order against the teammate, earned on track and shaped by what you say to the press. */
+  status?: TeamStatus;
+  /** −0.3…0.3 nudge to the status score from your press image (team player vs rebel). */
+  politics?: number;
+  rd?: RdState;
+  /** Press conference waiting for an answer after the last race. */
+  press?: PressPending | null;
 }
+export type TeamStatus = "n1" | "equal" | "n2";
+export type RdFocus = "aero" | "engine" | "reliability";
+export interface RdState {
+  focus: RdFocus;
+  progress: Record<RdFocus, number>;
+  /** Packages delivered so far this career season. */
+  delivered: number;
+  /** Tokens earned after the last race. */
+  lastTokens: number;
+}
+export interface PressContext { round: number; raceName: string; pos: number | null; grid: number | null; won: boolean; podium: boolean; dnf: boolean; error: boolean; beatMate: boolean; mateGap: number | null; status: TeamStatus }
+export interface PressPending { questionId: string; ctx: PressContext }
 
 export type CarMode = "live" | "custom" | "equal" | "compressed" | "stretched";
 
 export interface TeamRatings { qualiPace: number; racePace: number; straight: number; cornering: number; tires: number; reliability: number; wet: number; devRate: number; upgradePotential: number }
 export interface DriverRatings { qualiPace: number; racePace: number; consistency: number; overtaking: number; defending: number; tires: number; wet: number; starts: number; experience: number; mistakeRate: number }
-export interface Upgrade { id: string; teamId: string; round: number; name: string; qualiPace: number; racePace: number }
+export interface Upgrade {
+  id: string; teamId: string; round: number; name: string; qualiPace: number; racePace: number;
+  straight?: number; cornering?: number; reliability?: number;
+  /** Only this driver's car gets the part (used to give the No. 1 driver upgrades first). */
+  driverId?: string;
+  /** Last round (exclusive) a driver-specific part applies; the team-wide copy takes over after that. */
+  until?: number;
+}
 
 export interface GraphicSettings {
   width: number;

@@ -1,4 +1,4 @@
-import type { DriverRatings, QualiRow, Race, Result, Season, TeamRatings } from "./types";
+import type { DriverRatings, QualiRow, Race, Result, Season, TeamRatings, Upgrade } from "./types";
 import { gridFromQuali, lineup, syncGrid } from "./compute";
 
 export const TEAM_RATING_KEYS: [keyof TeamRatings, string][] = [
@@ -53,17 +53,33 @@ export function developmentGain(r: TeamRatings, round: number, totalRounds: numb
 }
 
 /** Team ratings at a round including manual upgrades and automatic development. */
-export function teamAt(s: Season, id: string, round: number): TeamRatings {
+export function teamAt(s: Season, id: string, round: number, driverId?: string): TeamRatings {
   const r = { ...teamR(s, id) };
-  (s.upgrades ?? []).filter((u) => u.teamId === id && u.round <= round).forEach((u) => { r.qualiPace += u.qualiPace; r.racePace += u.racePace; });
+  const ups = (s.upgrades ?? []).filter((u) => u.teamId === id && u.round <= round && (u.until == null || round < u.until) && (!u.driverId || u.driverId === driverId));
+  const apply = (u: Upgrade, k: number) => {
+    r.qualiPace += u.qualiPace * k; r.racePace += u.racePace * k; r.straight += (u.straight ?? 0) * k; r.cornering += (u.cornering ?? 0) * k;
+    r.reliability = Math.min(100, r.reliability + (u.reliability ?? 0) * k);
+  };
+  const mode0 = s.carMode ?? "live";
+  const win = mode0 === "live" ? liveWindow(s, id, round) : null;
+  // In live mode the car's pace is read from recent results. Parts only show up there gradually, so the share
+  // the last few races have not yet reflected is added on top, and fades out as results catch up.
+  if (!win) ups.forEach((u) => apply(u, 1));
   if (s.autoDevelopment) {
     const g = developmentGain(r, round, s.races.length || 20);
     r.qualiPace += g.quali; r.racePace += g.race; r.tires += g.tires;
   }
   const mode = s.carMode ?? "live";
   if (mode === "live") {
-    const live = livePace(s, id, round);
-    if (live != null) { const d = live - r.racePace; r.racePace += d; r.qualiPace += d; r.cornering += d * 0.6; r.straight += d * 0.6; }
+    const live = win?.pace ?? null;
+    if (live != null) {
+      const d = live - r.racePace; r.racePace += d; r.qualiPace += d; r.cornering += d * 0.6; r.straight += d * 0.6;
+      ups.forEach((u) => {
+        if (u.driverId) return apply(u, 1);
+        const total = win!.weights.reduce((a, b) => a + b, 0), seen = win!.rounds.reduce((a, rd, i) => a + (rd >= u.round ? win!.weights[i] : 0), 0);
+        apply(u, 1 - seen / total);
+      });
+    }
   } else if (mode !== "custom") {
     const k = mode === "equal" ? 0 : mode === "compressed" ? 0.5 : 1.5;
     for (const key of ["qualiPace", "racePace", "straight", "cornering", "tires", "reliability", "wet"] as const) r[key] = Math.min(100, Math.max(0, 85 + (r[key] - 85) * k));
@@ -94,15 +110,19 @@ export function weekendDeltas(s: Season, race: Race, round: number): Record<stri
 }
 
 /** Live car pace entering a round: 50/30/20 rolling average of the last three weekends' delta to pole. */
-export function livePace(s: Season, teamId: string, round: number): number | null {
-  const seen: number[] = [];
+/** The last (up to three) races a team's live pace is read from, newest first, with their weights. */
+export function liveWindow(s: Season, teamId: string, round: number): { pace: number; rounds: number[]; weights: number[] } | null {
+  const seen: number[] = [], rounds: number[] = [];
   for (let i = Math.min(round - 1, s.races.length) - 1; i >= 0 && seen.length < 3; i--) {
     const d = weekendDeltas(s, s.races[i], i + 1)[teamId];
-    if (d != null) seen.push(deltaToPace(d));
+    if (d != null) { seen.push(deltaToPace(d)); rounds.push(i + 1); }
   }
   if (!seen.length) return null;
-  const w = [0.5, 0.3, 0.2].slice(0, seen.length), tot = w.reduce((a, b) => a + b, 0);
-  return seen.reduce((a, v, i) => a + v * w[i], 0) / tot;
+  const weights = [0.5, 0.3, 0.2].slice(0, seen.length), tot = weights.reduce((a, b) => a + b, 0);
+  return { pace: seen.reduce((a, v, i) => a + v * weights[i], 0) / tot, rounds, weights };
+}
+export function livePace(s: Season, teamId: string, round: number): number | null {
+  return liveWindow(s, teamId, round)?.pace ?? null;
 }
 
 export interface Conditions {
@@ -214,16 +234,15 @@ function hash01(text: string) {
 }
 /**
  * Car character in rating points: positive = downforce-biased (strong at Monaco), negative = low-drag (strong at Monza).
- * Uses the straight/cornering ratings when they differ; otherwise a stable per-team, per-year character in ±8.
+ * A stable per-team, per-year character in ±8, plus any difference between the cornering and straight-line ratings (aero vs engine upgrades move it).
  */
 export function carBias(t: TeamRatings, teamId: string, year: number) {
-  const diff = t.cornering - t.straight;
-  return Math.abs(diff) > 0.01 ? diff : (hash01(`${teamId}:${year}`) - 0.5) * 16;
+  return t.cornering - t.straight + (hash01(`${teamId}:${year}`) - 0.5) * 16;
 }
 
 /** Pace expressed in seconds, not a score mixed with arbitrary grid penalties. */
 export function paceLoss(s: Season, driverId: string, teamId: string, round: number, c: Conditions, st: SimSettings, kind: "quali" | "race") {
-  const t = teamAt(s, teamId, round);
+  const t = teamAt(s, teamId, round, driverId);
   const d = driverR(s, driverId);
   const form = s.ratings?.form[driverId] ?? 0;
   const car = (kind === "quali" ? t.qualiPace : t.racePace) * 0.6 + ((t.straight + t.cornering) / 2) * 0.4;
@@ -296,7 +315,7 @@ export function simulateQualifying(s: Season, race: Race, round: number, c: Cond
 }
 
 const MECH = ["Engine", "Gearbox", "Hydraulics", "Electrical", "Power unit", "Brakes", "Suspension", "Puncture"];
-const DRIVER_ERR = ["Crash", "Collision", "Spin"];
+export const DRIVER_ERR = ["Crash", "Collision", "Spin"];
 
 export type Compound = "soft" | "medium" | "hard";
 const TYRES = {
@@ -317,7 +336,21 @@ export function passAdvantage(difficulty: number, drs: boolean, tyreAdvantage: n
   return difficulty >= 90 ? 2.4 : 0.5 + difficulty * 0.003 - (drs && tyreAdvantage > 0.2 ? 0.3 : 0);
 }
 export interface LapSample { driverId: string; lap: number; time: number; compound: Compound; age: number; pit: boolean; stationary: number; pitLoss: number; neutralized: boolean }
-export interface RaceSim { results: Result[]; safetyCars: number; incidents: string[]; diagnostics: { overtakes: number; vscs: number; laps: LapSample[] } }
+/** One car in a lap snapshot. Retired cars stay in the frame (after the running order) with `out: true`. */
+export interface FrameCar { id: string; elapsed: number; compound: Compound; age: number; pit: boolean; out: boolean }
+/** The state of the race at the end of a lap; frame 0 is the starting grid. */
+export interface LapFrame { lap: number; neutral: "sc" | "vsc" | null; cars: FrameCar[] }
+export type RaceEvent =
+  | { type: "pit"; lap: number; id: string; compound: Compound; stationary: number }
+  | { type: "retire"; lap: number; id: string; reason: string; driverError: boolean }
+  | { type: "pass"; lap: number; id: string; other: string; pos: number }
+  | { type: "pitpass"; lap: number; id: string; other: string; pos: number; kind: "undercut" | "overcut" | "pit" }
+  | { type: "sc"; lap: number; until: number }
+  | { type: "vsc"; lap: number }
+  | { type: "fastest"; lap: number; id: string; time: number };
+/** Everything needed to replay a race lap by lap. Transient: it is not stored on the season. */
+export interface RaceReplay { laps: number; baseLap: number; sprint: boolean; frames: LapFrame[]; events: RaceEvent[] }
+export interface RaceSim { results: Result[]; safetyCars: number; incidents: string[]; diagnostics: { overtakes: number; vscs: number; laps: LapSample[] }; replay: RaceReplay }
 
 export function simulateRace(s: Season, race: Race, round: number, c: Conditions, st: SimSettings, sprint = false): RaceSim {
   const field = lineup(s, round);
@@ -333,6 +366,11 @@ export function simulateRace(s: Season, race: Race, round: number, c: Conditions
   const incidents: string[] = [];
   const samples: LapSample[] = [];
   let overtakes = 0;
+  const events: RaceEvent[] = [];
+  const frames: LapFrame[] = [];
+  const lastPit = new Map<string, number>();
+  const outOrder: typeof cars = [];
+  let globalBest = Infinity;
   const cars = ordered.map((f, gi) => {
     const t = teamAt(s, f.teamId, round), d = driverR(s, f.driverId);
     const roll = Math.random();
@@ -345,19 +383,29 @@ export function simulateRace(s: Season, race: Race, round: number, c: Conditions
     const stopCount = sprint ? 0 : twoStops ? 2 : 1;
     const firstStop = Math.round(laps * (twoStops ? 0.29 : 0.44) + jitter(2.5));
     const stops = stopCount === 2 ? [clamp(firstStop, 3, laps - 3), clamp(Math.round(laps * 0.65 + jitter(2)), firstStop + 3, laps - 2)] : stopCount === 1 ? [clamp(firstStop, 3, laps - 2)] : [];
-    return { id: f.driverId, grid: gi + 1, d, t, elapsed: gi * 0.27 + jitter(0.5) * randomScale - (d.starts - 80) * 0.01, age: 0, compound, stops, pits: 0, retired: false, retireLap, reason, done: 0, led: 0, bestLap: Infinity,
+    return { id: f.driverId, grid: gi + 1, startTyre: compound, d, t, elapsed: gi * 0.27 + jitter(0.5) * randomScale - (d.starts - 80) * 0.01, age: 0, compound, stops, pits: 0, retired: false, retireLap, reason, done: 0, led: 0, bestLap: Infinity,
       pace: paceLoss(s, f.driverId, f.teamId, round, c, st, "race") + (form.teams[f.teamId] ?? 0) + (form.setup[f.teamId] ?? 0) * 0.35 + (form.drivers[f.driverId] ?? 0) + jitter(0.45) * randomScale };
   });
   let order = [...cars];
+  const snapshot = (lap: number, neutral: "sc" | "vsc" | null, pits: Map<string, { pit: boolean }>) => frames.push({
+    lap, neutral,
+    cars: [...order.map((car) => ({ id: car.id, elapsed: car.elapsed, compound: car.compound, age: car.age, pit: pits.get(car.id)?.pit ?? false, out: false })),
+      ...outOrder.map((car) => ({ id: car.id, elapsed: car.elapsed, compound: car.compound, age: car.age, pit: false, out: true }))],
+  });
+  snapshot(0, null, new Map());
   for (let lap = 1; lap <= laps; lap++) {
     const sc = !!safetyCars && lap >= scLap && lap < scLap + 3;
     const vsc = !!vscs && lap === vscLap;
+    if (safetyCars && lap === scLap) events.push({ type: "sc", lap, until: Math.min(laps, scLap + 3) });
+    if (vsc) events.push({ type: "vsc", lap });
     const previous = [...order];
     const previousElapsed = new Map(previous.map((car) => [car.id, car.elapsed]));
     const times = new Map<string, { free: number; tyre: number; pit: boolean }>();
     previous.forEach((car, i) => {
       if (car.retireLap === lap) {
-        car.retired = true; incidents.push(`${car.id}:${car.reason}:${lap}`); return;
+        car.retired = true; outOrder.push(car); incidents.push(`${car.id}:${car.reason}:${lap}`);
+        events.push({ type: "retire", lap, id: car.id, reason: car.reason ?? "Retired", driverError: !!car.reason && DRIVER_ERR.includes(car.reason) });
+        return;
       }
       const ahead = previous[i - 1];
       const gap = ahead ? (previousElapsed.get(car.id) ?? 0) - (previousElapsed.get(ahead.id) ?? 0) : Infinity;
@@ -370,7 +418,8 @@ export function simulateRace(s: Season, race: Race, round: number, c: Conditions
         stationary = roll < 0.002 ? 12 + Math.random() * 8 : roll < 0.03 ? 4 + Math.random() * 4 : 2 + Math.random();
         pitLoss = 18 + c.overtaking * 0.06 + (stationary - 2.5);
         car.compound = car.compound === "hard" ? "medium" : "hard";
-        car.age = 0; car.pits++;
+        car.age = 0; car.pits++; lastPit.set(car.id, lap);
+        events.push({ type: "pit", lap, id: car.id, compound: car.compound, stationary: +stationary.toFixed(1) });
       }
       const tyre = tyreLoss(car.compound, car.age, c.degradation);
       const free = Math.max(c.baseLap, c.baseLap + 2.4 + car.pace + tyre - 0.03 * lap + w * c.baseLap * 0.09 + jitter(0.1) * randomScale * (1.2 - car.d.consistency / 250));
@@ -381,7 +430,10 @@ export function simulateRace(s: Season, race: Race, round: number, c: Conditions
       duration += pitLoss * (sc ? 0.6 : vsc ? 0.7 : 1);
       car.elapsed += duration;
       car.done++; car.age++;
-      if (!pit && !inLap && lap > 1 && !sc && !vsc) car.bestLap = Math.min(car.bestLap, free);
+      if (!pit && !inLap && lap > 1 && !sc && !vsc) {
+        car.bestLap = Math.min(car.bestLap, free);
+        if (free < globalBest) { globalBest = free; events.push({ type: "fastest", lap, id: car.id, time: free }); }
+      }
       samples.push({ driverId: car.id, lap, time: duration, compound: car.compound, age: car.age - 1, pit, stationary, pitLoss, neutralized: sc || vsc });
       times.set(car.id, { free, tyre: pit ? oldTyre : tyre, pit });
     });
@@ -401,22 +453,30 @@ export function simulateRace(s: Season, race: Race, round: number, c: Conditions
         const advantage = a.free - b.free;
         const allowed = !sc && !vsc && advantage > passAdvantage(c.overtaking, s.year >= 2011 && w === 0 && lap > 2 && priorGap < 1, a.tyre - b.tyre);
         if (!pitCycle && !allowed) { car.elapsed = ahead.elapsed + 0.2; break; }
-        if (!pitCycle) overtakes++;
+        if (!pitCycle) { overtakes++; events.push({ type: "pass", lap, id: car.id, other: ahead.id, pos: j }); }
+        else {
+          const since = lap - (lastPit.get(car.id) ?? -99);
+          events.push({ type: "pitpass", lap, id: car.id, other: ahead.id, pos: j, kind: a.pit && !b.pit ? (since > 0 && since <= 8 ? "undercut" : lastPit.has(car.id) ? "overcut" : "pit") : "pit" });
+        }
         order[j] = ahead; order[j - 1] = car; j--;
       }
     }
+    // A blocked pass can push a car's clock back past a car it had already passed; keep the running order consistent with the clocks.
+    for (let i = 1; i < order.length; i++) if (order[i].elapsed < order[i - 1].elapsed) order[i].elapsed = order[i - 1].elapsed + 0.05;
     if (order[0]) order[0].led++;
+    snapshot(lap, sc ? "sc" : vsc ? "vsc" : null, times);
   }
   const winner = order[0];
   const fastest = [...cars].filter((car) => Number.isFinite(car.bestLap)).sort((a, b) => a.bestLap - b.bestLap)[0];
+  const flTime = (car: { id: string; bestLap: number }) => (!sprint && fastest?.id === car.id && Number.isFinite(car.bestLap) ? { fastestLapTime: lapStr(car.bestLap) } : {});
   const results: Result[] = order.map((car, i) => {
     const gap = Math.max(0, car.elapsed - (winner?.elapsed ?? car.elapsed));
     const lapped = Math.min(laps - 1, Math.floor(gap / ((winner?.elapsed ?? c.baseLap * laps) / laps)));
-    return { driverId: car.id, grid: car.grid, laps: laps - lapped, status: "FIN", fastestLap: !sprint && fastest?.id === car.id, pointsOverride: null, lapsLed: car.led, pits: car.pits,
+    return { driverId: car.id, grid: car.grid, laps: laps - lapped, status: "FIN", fastestLap: !sprint && fastest?.id === car.id, pointsOverride: null, lapsLed: car.led, pits: car.pits, startTyre: car.startTyre, ...flTime(car),
       time: i === 0 ? timeStr(car.elapsed) : lapped ? `+${lapped} Lap${lapped === 1 ? "" : "s"}` : `+${gap.toFixed(3)}s` };
   });
-  cars.filter((car) => car.retired).sort((a, b) => b.done - a.done || a.elapsed - b.elapsed).forEach((car) => results.push({ driverId: car.id, grid: car.grid, laps: car.done, status: "DNF", reason: car.reason, time: car.reason ?? "DNF", fastestLap: !sprint && fastest?.id === car.id, pointsOverride: null, lapsLed: car.led, pits: car.pits }));
-  return { results, safetyCars, incidents, diagnostics: { overtakes, vscs, laps: samples } };
+  cars.filter((car) => car.retired).sort((a, b) => b.done - a.done || a.elapsed - b.elapsed).forEach((car) => results.push({ driverId: car.id, grid: car.grid, laps: car.done, status: "DNF", reason: car.reason, time: car.reason ?? "DNF", fastestLap: !sprint && fastest?.id === car.id, pointsOverride: null, lapsLed: car.led, pits: car.pits, startTyre: car.startTyre, ...flTime(car) }));
+  return { results, safetyCars, incidents, diagnostics: { overtakes, vscs, laps: samples }, replay: { laps, baseLap: c.baseLap, sprint, frames, events } };
 }
 
 /** Simulate a full weekend into the season (mutates). */

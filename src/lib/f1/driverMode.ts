@@ -1,6 +1,7 @@
 import { computeSeason, lineup } from "./compute";
 import { uid } from "./format";
-import { DEFAULT_SETTINGS, defaultConditions, driverR, ensureRatings, simulateWeekend, type SimSettings } from "./sim";
+import { afterCareerRace, ensureDepth } from "./careerDepth";
+import { DEFAULT_SETTINGS, DRIVER_ERR, defaultConditions, driverR, ensureRatings, simulateWeekend, type SimSettings } from "./sim";
 import type { CareerWeekendDecision, DriverCareer, Season, TrainingAttribute } from "./types";
 
 export const TRAIN_COST = 3;
@@ -33,6 +34,7 @@ export function startCareer(s: Season, driverId: string, teamId: string, totalSe
   const r = ensureRatings(s);
   if (base != null) r.drivers[driverId] = { qualiPace: base, racePace: base, consistency: base - 4, overtaking: base, defending: base, tires: base - 2, wet: base, starts: base, experience: 40, mistakeRate: 45 };
   s.driverMode = { id: uid(), driverId, seasonNumber: 1, totalSeasons, reputation: base != null ? 35 : 55, morale: 70, fitness: 80, developmentPoints: 4, weekend: {}, log: [`Season 1 of ${totalSeasons}: signed for the team`] };
+  ensureDepth(s.driverMode);
 }
 
 /** Rating adjustments a weekend's decisions give the player (applied only for that weekend). */
@@ -47,7 +49,7 @@ export function decisionEffect(d: CareerWeekendDecision, c: DriverCareer) {
 export function nextRace(s: Season) { return s.races.find((r) => r.status === "scheduled"); }
 
 /** Play the next weekend with the player's decisions; updates career state. Mutates s. */
-export function playWeekend(s: Season, d: CareerWeekendDecision, st: SimSettings = DEFAULT_SETTINGS) {
+export function playWeekend(s: Season, d: CareerWeekendDecision, st: SimSettings = DEFAULT_SETTINGS, rng: () => number = Math.random) {
   const c = s.driverMode!; const race = nextRace(s);
   if (!race) return null;
   const ratings = ensureRatings(s);
@@ -70,6 +72,13 @@ export function playWeekend(s: Season, d: CareerWeekendDecision, st: SimSettings
   c.developmentPoints += (d.prep === "train" ? 3 : 1) + (pos != null && pos <= 10 ? 1 : 0);
   c.weekend[race.id] = { ...d, prepApplied: true };
   c.log.unshift(`R${round} ${race.name}: ${pos ? `P${pos}` : row?.status ?? "no result"}${row?.reason ? ` (${row.reason})` : ""}${mate ? beatMate ? " · beat teammate" : " · behind teammate" : ""}`);
+  const teamId = lineup(s, round).find((x) => x.driverId === c.driverId)?.teamId ?? null;
+  const bestOf = (ids: (string | undefined)[]) => { const p = ids.map((id) => race.results.findIndex((r) => r.driverId === id && r.status === "FIN")).filter((i) => i >= 0); return p.length ? Math.min(...p) + 1 : null; };
+  afterCareerRace(s, {
+    race, round, teamId, pos, grid: row?.grid ?? null, dnf: !finished, error: !!row?.reason && DRIVER_ERR.includes(row.reason), beatMate,
+    mateGap: mate && finished && mateIdx >= 0 && race.results[mateIdx].status === "FIN" ? Math.abs(mateIdx - res) : null,
+    teamBest: bestOf([c.driverId, mate?.driverId]),
+  }, rng);
   return { race, pos, status: row?.status, beatMate };
 }
 
@@ -85,11 +94,13 @@ export function train(s: Season, attr: TrainingAttribute) {
 }
 
 /** Teams willing to sign the player, best car first; better teams need more reputation. */
-export function contractOffers(s: Season, rep: number) {
+export function contractOffers(s: Season, rep: number, interest: Record<string, number> = {}, marketValue = 50) {
   const st = computeSeason(s);
   const order = st.teamStandings.map((t) => t.id);
   const current = s.entries.find((e) => e.driverId === s.driverMode?.driverId)?.teamId;
-  return order.filter((id, i) => id === current || rep >= 85 - (i / Math.max(1, order.length - 1)) * 70);
+  // A strong market value raises your standing; a team that is chasing you lowers the bar for that team.
+  const standing = rep + (marketValue - 50) * 0.2;
+  return order.filter((id, i) => id === current || standing + (interest[id] ?? 0) * 0.3 >= 85 - (i / Math.max(1, order.length - 1)) * 70);
 }
 
 /**
@@ -100,13 +111,27 @@ export function carryPlayerForward(n: Season, s: Season, teamId: string, moved?:
   const c = s.driverMode!;
   const st = computeSeason(s);
   const pos = st.driverStandings.findIndex((x) => x.id === c.driverId) + 1;
+  const oldTeam = lineup(s, Math.max(1, s.races.length)).find((x) => x.driverId === c.driverId)?.teamId;
+  // Part of what the garage built stays in the car when the regulations roll over (50% of this season's team-wide parts).
+  const kept = (s.upgrades ?? []).filter((u) => u.teamId === oldTeam && !u.driverId);
+  const nr = ensureRatings(n);
+  if (oldTeam && kept.length && nr.teams[oldTeam]) {
+    const t = { ...nr.teams[oldTeam] };
+    kept.forEach((u) => { t.qualiPace = clamp(t.qualiPace + u.qualiPace * 0.5); t.racePace = clamp(t.racePace + u.racePace * 0.5); t.straight = clamp(t.straight + (u.straight ?? 0) * 0.5); t.cornering = clamp(t.cornering + (u.cornering ?? 0) * 0.5); t.reliability = clamp(t.reliability + (u.reliability ?? 0) * 0.5); });
+    nr.teams[oldTeam] = t;
+  }
+  n.upgrades = [];
   placeDriver(n, c.driverId, teamId);
   const r = ensureRatings(n); const d = { ...driverR(n, c.driverId) };
   const age = Math.min(c.seasonNumber, 8);
   d.experience = clamp(d.experience + 8); d.racePace = clamp(d.racePace + (age < 6 ? 1 : -1), 0, 99); d.mistakeRate = clamp(d.mistakeRate - 3);
   r.drivers[c.driverId] = d;
   const changed = moved ?? teamId !== s.entries.find((e) => e.driverId === c.driverId)?.teamId;
-  n.driverMode = { ...structuredClone(c), seasonNumber: c.seasonNumber + 1, weekend: {}, morale: clamp(c.morale + (changed ? 10 : 0)), fitness: 85, log: [`Season ${c.seasonNumber + 1}: ${changed ? "moved team" : "stayed with the team"} after finishing P${pos || "—"}`, ...c.log.slice(0, 30)] };
+  const dep = ensureDepth(structuredClone(c));
+  n.driverMode = { ...structuredClone(c), seasonNumber: c.seasonNumber + 1, weekend: {}, morale: clamp(c.morale + (changed ? 10 : 0)), fitness: 85,
+    status: "equal", press: null, politics: dep.politics * 0.5, teamMorale: changed ? 60 : dep.teamMorale, marketValue: dep.marketValue,
+    interest: Object.fromEntries(Object.entries(dep.interest).map(([k, v]) => [k, v * 0.5] as const).filter(([, v]) => v >= 1)),
+    rd: { ...dep.rd, delivered: 0, lastTokens: 0 }, log: [`Season ${c.seasonNumber + 1}: ${changed ? "moved team" : "stayed with the team"} after finishing P${pos || "—"}`, ...c.log.slice(0, 30)] };
 }
 
 /** Build the next career season from the finished one, optionally moving team. */
