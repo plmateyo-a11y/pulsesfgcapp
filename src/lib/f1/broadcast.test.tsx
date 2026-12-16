@@ -80,7 +80,7 @@ describe("broadcast cards", () => {
     const top = stats.driverStandings[0].id;
     expect(duel).toContain(drivers[top].name.split(" ").pop()!.toUpperCase());
     expect(duel).toContain("POINTS TRAJECTORY");
-    expect(grid.match(/<path d="M3 28/g)).toHaveLength(20);
+    expect(grid.match(/<circle cx=/g)).toHaveLength(20);
     expect(recap).toContain("POLE POSITION"); expect(recap).toContain("FASTEST LAP"); expect(recap).toContain("BIGGEST MOVER");
     if (process.env.CARD_OUT) {
       mkdirSync(process.env.CARD_OUT, { recursive: true });
@@ -91,6 +91,6 @@ describe("broadcast cards", () => {
     const { season, drivers, teams } = played(5);
     const slots = startingGrid(season, season.races[1]);
     const svg = renderToStaticMarkup(<StartingGridCard s={s} year={2024} drivers={drivers} teams={teams} title="t" subtitle="s" slots={slots} cars={10} />);
-    expect(svg.match(/<path d="M3 28/g)).toHaveLength(10);
+  expect(svg.match(/<circle cx=/g)).toHaveLength(10);
   });
 });
