@@ -59,13 +59,31 @@ function SettingsPage() {
         <div className="num text-xs text-muted-foreground">{p.race.map((v, i) => `${ordinal(i + 1)} ${v}`).join(" · ")}</div>
       </section>
 
-      <section className="panel flex flex-wrap gap-2 p-4">
+            <section className="panel flex flex-wrap gap-2 p-4">
         <Link to="/appearance" className="btn">Appearance & themes</Link>
         <button className="btn" onClick={exportJson}><Download size={14} /> Export season (JSON)</button>
         <button className="btn" onClick={exportCsv}><Download size={14} /> Export results (CSV)</button>
         <button className="btn" onClick={() => { const id = duplicateSeason(seasonId); if (id) navigate({ to: "/seasons/$seasonId", params: { seasonId: id } }); }}>Duplicate season</button>
+        <button
+          className="btn btn-danger"
+          onClick={() => {
+            if (confirm("Reset all race results? This clears all race and sprint results, resetting every round to scheduled while keeping all drivers, teams, and settings.")) {
+              update((s) => {
+                s.races.forEach((r) => {
+                  r.results = [];
+                  r.sprintResults = [];
+                  r.status = "scheduled";
+                  delete r.summary;
+                });
+              });
+            }
+          }}
+        >
+          Reset all race results
+        </button>
         <button className="btn btn-danger ml-auto" onClick={() => { if (confirm("Delete this season permanently?")) { deleteSeason(seasonId); navigate({ to: "/" }); } }}><Trash2 size={14} /> Delete season</button>
       </section>
+
     </div>
   );
 }
