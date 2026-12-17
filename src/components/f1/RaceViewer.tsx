@@ -3,7 +3,7 @@ import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
 import { useStudio } from "@/lib/f1/store";
 import { TYRE_COLOR } from "@/lib/f1/broadcast";
 import { buildCommentary, stintsUpTo, towerAt, type CommentaryKind } from "@/lib/f1/replay";
-import type { Compound, RaceReplay } from "@/lib/f1/sim";
+import type { Compound, RaceEvent, RaceReplay } from "@/lib/f1/sim";
 
 const SPEEDS = [1, 5, 10] as const;
 /** Real time per lap at 1x. */
@@ -23,6 +23,15 @@ function Tyre({ compound, age }: { compound: Compound; age: number }) {
       <span className="num text-[10px] text-muted-foreground">{age}</span>
     </span>
   );
+}
+
+type PitEvent = Extract<RaceEvent, { type: "pit" }>;
+
+/** Stationary time of a pit stop: green when quick, amber when ordinary, red when the crew lost time. */
+function PitBadge({ stationary }: { stationary: number }) {
+  const quick = stationary < 2.6, slow = stationary > 4.0;
+  const tone = quick ? "bg-emerald-500/20 text-emerald-400" : slow ? "bg-rose-500/20 text-rose-400" : "bg-amber-500/20 text-amber-400";
+  return <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${tone}`} title="Stationary time in the pit box">{stationary.toFixed(1)}s{slow ? " SLOW" : ""}</span>;
 }
 
 function Change({ n }: { n: number }) {
@@ -46,6 +55,8 @@ export function RaceViewer({ replay, teamOf, onFinish }: { replay: RaceReplay; t
   const tower = useMemo(() => towerAt(replay, lap), [replay, lap]);
   const stints = useMemo(() => stintsUpTo(replay, lap), [replay, lap]);
   const frame = replay.frames[Math.min(lap, replay.laps)];
+  // The driver who holds the fastest lap of the race so far.
+  const fastestEvent = replay.events.filter((e): e is Extract<RaceEvent, { type: "fastest" }> => e.type === "fastest" && e.lap <= lap).slice(-1)[0];
   const done = lap >= replay.laps;
 
   useEffect(() => { setLap(0); setPlaying(true); finished.current = false; }, [replay]);
@@ -94,13 +105,14 @@ export function RaceViewer({ replay, teamOf, onFinish }: { replay: RaceReplay; t
                 const tid = teamOf(r.id);
                 const t = tid ? teams[tid] : undefined;
                 const val = mode === "interval" ? r.interval : r.gap;
+                const pit = r.inPit ? replay.events.find((e): e is PitEvent => e.type === "pit" && e.lap === lap && e.id === r.id) : undefined;
                 return (
                   <tr key={r.id} className={r.out ? "opacity-50" : ""}>
                     <td className={`num ${r.pos === 1 ? "res-win" : ""}`}>{r.out ? "OUT" : r.pos}</td>
-                    <td><span className="inline-flex items-center gap-2"><span className="team-bar" style={{ background: t?.color ?? "#888" }} /><span className="font-semibold">{code(r.id)}</span><span className="hidden text-xs text-muted-foreground sm:inline">{label(r.id)}</span>{r.lastLap !== 0 && <span className="text-xs"><Change n={r.lastLap} /></span>}</span></td>
+                    <td><span className="inline-flex items-center gap-2"><span className="team-bar" style={{ background: t?.color ?? "#888" }} /><span className="font-semibold">{code(r.id)}</span><span className="hidden text-xs text-muted-foreground sm:inline">{label(r.id)}</span>{fastestEvent?.id === r.id && <span className="rounded bg-purple-500/25 px-1 py-0.5 text-[10px] font-black text-purple-400" title={`Fastest lap so far (lap ${fastestEvent.lap})`}>FL</span>}{r.lastLap !== 0 && <span className="text-xs"><Change n={r.lastLap} /></span>}</span></td>
                     <td className="r num text-xs"><Change n={r.sinceGrid} /></td>
                     <td className="r num">{r.out ? "—" : r.pos === 1 ? (lap === 0 ? "" : "Leader") : lap === 0 ? "" : r.lapsDown && mode === "gap" ? `+${r.lapsDown} LAP` : val == null ? "—" : `+${val.toFixed(1)}s`}</td>
-                    <td>{r.inPit ? <span className="text-xs font-bold text-yellow-400">PIT</span> : <Tyre compound={r.compound} age={r.age} />}</td>
+                    <td>{r.inPit ? (pit ? <PitBadge stationary={pit.stationary} /> : <span className="text-xs font-bold text-yellow-400">PIT</span>) : <Tyre compound={r.compound} age={r.age} />}</td>
                     <td className="r num">{r.stops}</td>
                   </tr>
                 );
