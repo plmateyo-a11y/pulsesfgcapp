@@ -7,7 +7,7 @@ import { DriverLink, Empty, Flag, PageTitle, TeamLink } from "@/components/f1/bi
 import { computeSeason, isRaceDone, lineup, seasonTeamIds } from "@/lib/f1/compute";
 import { pad2, uid } from "@/lib/f1/format";
 import {
-  DEFAULT_SETTINGS, DRIVER_RATING_KEYS, FORMS, QUALI_INCIDENT_TEXT, TEAM_RATING_KEYS, TIER_NAMES, defaultConditions, driverR, ensureRatings,
+  DEFAULT_SETTINGS, DRIVER_RATING_KEYS, FORMS, QUALI_INCIDENT_TEXT, RD_PRESETS, TEAM_RATING_KEYS, TIER_NAMES, UPGRADE_PRIORITY_ROUNDS, buildUpgrades, defaultConditions, developmentHierarchy, driverR, ensureRatings,
   simulateWeekend, teamAt, teamPreset, teamR, trackDownforce, type Conditions, type QualiSim, type RaceReplay, type SimSettings,
 } from "@/lib/f1/sim";
 import type { Race, Season } from "@/lib/f1/types";
@@ -54,13 +54,25 @@ function Slider({ label, v, on, min = 0, max = 100 }: { label: string; v: number
   );
 }
 
+type CoreKey = "randomness" | "driverInfluence" | "teamInfluence" | "reliability" | "weather" | "safetyCar" | "crash";
+type AdvancedKey = "mechanicalDnf" | "driverErrorRate" | "overtakingEase" | "pitStopVariance" | "setupVolatility";
+
 function SettingsPanel({ st, setSt }: { st: SimSettings; setSt: (s: SimSettings) => void }) {
-  const f = (k: keyof SimSettings, l: string) => <Slider key={k} label={l} v={st[k]} on={(n) => setSt({ ...st, [k]: n })} />;
+  const core = (k: CoreKey, l: string) => <Slider key={k} label={l} v={st[k]} on={(n) => setSt({ ...st, [k]: n })} />;
+  const adv = (k: AdvancedKey, l: string) => <Slider key={k} label={l} v={st[k] ?? DEFAULT_SETTINGS[k] ?? 50} on={(n) => setSt({ ...st, [k]: n })} />;
   return (
     <div className="panel grid gap-3 p-3">
       <div className="eyebrow">Simulation settings</div>
-      {f("randomness", "Randomness")}{f("driverInfluence", "Driver performance influence")}{f("teamInfluence", "Team performance influence")}
-      {f("reliability", "Reliability influence")}{f("weather", "Weather influence")}{f("safetyCar", "Safety car probability")}{f("crash", "Crash probability")}
+      {core("randomness", "Randomness")}{core("driverInfluence", "Driver performance influence")}{core("teamInfluence", "Team performance influence")}
+      {core("reliability", "Reliability influence")}{core("weather", "Weather influence")}{core("safetyCar", "Safety car probability")}{core("crash", "Crash probability")}
+      <details className="grid gap-3 border-t pt-3">
+        <summary className="eyebrow cursor-pointer select-none">Advanced race tuning</summary>
+        <div className="mt-3 grid gap-3">
+          {adv("mechanicalDnf", "Mechanical failures")}{adv("driverErrorRate", "Driver errors & spins")}{adv("overtakingEase", "Overtaking & DRS ease")}
+          {adv("pitStopVariance", "Pit stop variance & blunders")}{adv("setupVolatility", "Setup window volatility")}
+          <button className="btn btn-sm btn-ghost justify-center" onClick={() => setSt({ ...st, ...Object.fromEntries((["mechanicalDnf", "driverErrorRate", "overtakingEase", "pitStopVariance", "setupVolatility"] as AdvancedKey[]).map((k) => [k, DEFAULT_SETTINGS[k]])) })}>Reset advanced tuning</button>
+        </div>
+      </details>
     </div>
   );
 }
@@ -93,6 +105,11 @@ function Weekend({ season, st, setSt }: { season: Season; st: SimSettings; setSt
     // The result is saved straight away; the viewer replays it lap by lap and the classification appears at the flag.
     if (rr?.replay) { setReplay(rr.replay); setWatching(true); }
   };
+  // Driver of the Day: the finisher who gained the most places from the grid.
+  const dotd = race.results.reduce<{ id: string; gained: number } | null>((best, r, i) => {
+    const gained = r.status === "FIN" && r.grid != null ? r.grid - (i + 1) : 0;
+    return gained > 0 && (!best || gained > best.gained) ? { id: r.driverId, gained } : best;
+  }, null);
   const ln = lineup(season, round);
   const teamIdOf = (driverId: string) => ln.find((x) => x.driverId === driverId)?.teamId;
   const setC = (p: Partial<Conditions>) => setCond({ ...c, ...p });
@@ -124,7 +141,8 @@ function Weekend({ season, st, setSt }: { season: Season; st: SimSettings; setSt
         <div className="flex flex-wrap gap-2">
           <button className="btn" onClick={() => run({ quali: true })}><Play size={14} /> Simulate qualifying</button>
           <button className="btn" onClick={() => run({ race: true })}><Play size={14} /> Simulate race</button>
-          <button className="btn btn-primary" onClick={() => run({ quali: true, race: true })}><Play size={14} /> Simulate weekend</button>
+          <button className="btn" onClick={() => run({ quali: true, race: true })}><Play size={14} /> Simulate weekend</button>
+          <button className="btn btn-primary" onClick={() => run({ quali: true, race: true })}><Play size={14} /> Full weekend &amp; watch</button>
           {last && <button className="btn" onClick={() => run(last)}><RotateCcw size={14} /> Simulate again</button>}
         </div>
         {race.quali.length > 0 && (
@@ -153,7 +171,7 @@ function Weekend({ season, st, setSt }: { season: Season; st: SimSettings; setSt
             <div className="panel overflow-x-auto"><table className="data-table">
               <thead><tr><th>Pos</th><th>Driver</th><th>Team</th><th className="r">Grid</th><th className="r">Laps</th><th className="r">Time / reason</th><th className="r">Pits</th><th>FL</th></tr></thead>
               <tbody>{race.results.map((r, i) => (
-                <tr key={r.driverId}><td className={`num ${r.status !== "FIN" ? "res-dnf" : i === 0 ? "res-win" : ""}`}>{r.status === "FIN" ? i + 1 : r.status}</td><td><DriverLink seasonId={season.id} driverId={r.driverId} /></td>
+                <tr key={r.driverId}><td className={`num ${r.status !== "FIN" ? "res-dnf" : i === 0 ? "res-win" : ""}`}>{r.status === "FIN" ? i + 1 : r.status}</td><td><DriverLink seasonId={season.id} driverId={r.driverId} />{dotd?.id === r.driverId && <> <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400">DOTD +{dotd.gained}</span></>}</td>
                   <td>{teamIdOf(r.driverId) ? <TeamLink seasonId={season.id} teamId={teamIdOf(r.driverId)!} /> : "—"}</td>
                   <td className="r num">{r.grid ?? "—"}</td><td className="r num">{r.laps ?? ""}</td><td className="r num">{r.time}</td><td className="r num">{r.pits ?? ""}</td><td>{r.fastestLap ? "●" : ""}</td></tr>))}</tbody>
             </table></div>
@@ -295,21 +313,38 @@ function DriverRatings({ season }: { season: Season }) {
 
 function Upgrades({ season }: { season: Season }) {
   const teams = useStudio((s) => s.teams);
+  const drivers = useStudio((s) => s.drivers);
   const ids = seasonTeamIds(season);
-  const [f, setF] = useState({ teamId: ids[0] ?? "", round: 2, name: "Floor upgrade", qualiPace: 1, racePace: 1 });
+  const [f, setF] = useState({ teamId: ids[0] ?? "", round: 2, name: "Floor upgrade", qualiPace: 1, racePace: 1, preset: "custom", priority: "team" as "team" | "driver1" });
   const ups = [...(season.upgrades ?? [])].sort((a, b) => a.round - b.round);
   const last = Math.max(1, season.races.length);
+  const pickPreset = (id: string) => {
+    const p = RD_PRESETS.find((x) => x.id === id);
+    setF(p && p.id !== "custom" ? { ...f, preset: id, name: p.label, qualiPace: p.qualiPace, racePace: p.racePace } : { ...f, preset: "custom" });
+  };
+  const first = lineup(season, f.round).find((x) => x.teamId === f.teamId)?.driverId;
+  const next = Math.min(last, season.races.filter(isRaceDone).length + 1);
+  const table = developmentHierarchy(season, next);
+  const signed = (n: number) => `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(1)}`;
   return (
     <div className="space-y-4">
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!season.autoDevelopment} onChange={(e) => save(season.id, (s) => { s.autoDevelopment = e.target.checked; })} />
         Automatic development (teams improve each round based on development rate and upgrade potential)</label>
       <div className="panel flex flex-wrap items-end gap-2 p-3 text-sm">
-        <select className="field" value={f.teamId} onChange={(e) => setF({ ...f, teamId: e.target.value })}>{ids.map((id) => <option key={id} value={id}>{teams[id]?.constructor}</option>)}</select>
+        <select className="field" aria-label="Team" value={f.teamId} onChange={(e) => setF({ ...f, teamId: e.target.value })}>{ids.map((id) => <option key={id} value={id}>{teams[id]?.constructor}</option>)}</select>
+        <label className="grid gap-1 text-xs">R&amp;D package
+          <select className="field w-56" value={f.preset} onChange={(e) => pickPreset(e.target.value)}>{RD_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
         <label className="grid gap-1 text-xs">Round<input className="field num w-16" type="number" min={1} max={last} value={f.round} onChange={(e) => setF({ ...f, round: +e.target.value })} /></label>
-        <label className="grid gap-1 text-xs">Upgrade<input className="field w-44" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-        <label className="grid gap-1 text-xs">Quali +<input className="field num w-16" type="number" value={f.qualiPace} onChange={(e) => setF({ ...f, qualiPace: +e.target.value })} /></label>
-        <label className="grid gap-1 text-xs">Race +<input className="field num w-16" type="number" value={f.racePace} onChange={(e) => setF({ ...f, racePace: +e.target.value })} /></label>
-        <button className="btn btn-primary" disabled={!f.teamId} onClick={() => save(season.id, (s) => { (s.upgrades ??= []).push({ id: uid(), ...f }); })}><Plus size={14} /> Add upgrade</button>
+        <label className="grid gap-1 text-xs">Upgrade<input className="field w-44" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value, preset: "custom" })} /></label>
+        <label className="grid gap-1 text-xs">Quali +<input className="field num w-16" type="number" step={0.1} value={f.qualiPace} onChange={(e) => setF({ ...f, qualiPace: +e.target.value, preset: "custom" })} /></label>
+        <label className="grid gap-1 text-xs">Race +<input className="field num w-16" type="number" step={0.1} value={f.racePace} onChange={(e) => setF({ ...f, racePace: +e.target.value, preset: "custom" })} /></label>
+        <label className="grid gap-1 text-xs">Driver priority
+          <select className="field w-60" value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value as "team" | "driver1" })}>
+            <option value="team">Both cars (Team-wide)</option>
+            <option value="driver1">Driver 1 priority (exclusive for {UPGRADE_PRIORITY_ROUNDS} rounds)</option>
+          </select></label>
+        <button className="btn btn-primary" disabled={!f.teamId} onClick={() => save(season.id, (s) => { (s.upgrades ??= []).push(...buildUpgrades(s, f, uid)); })}><Plus size={14} /> Add upgrade</button>
+        {f.priority === "driver1" && <p className="basis-full text-xs text-muted-foreground">{first ? `${drivers[first]?.name ?? first} gets it at round ${f.round}; the teammate follows at round ${f.round + UPGRADE_PRIORITY_ROUNDS}.` : "No driver is signed for this team in that round, so the part will be team-wide."}</p>}
       </div>
       {!ups.length ? <Empty>No upgrades yet.</Empty> : (
         <div className="panel overflow-x-auto"><table className="data-table">
@@ -320,6 +355,19 @@ function Upgrades({ season }: { season: Season }) {
               <td className="r"><button className="btn btn-ghost btn-sm" onClick={() => save(season.id, (s) => { s.upgrades = (s.upgrades ?? []).filter((x) => x.id !== u.id); })}><Trash2 size={12} /></button></td></tr>); })}</tbody>
         </table></div>
       )}
+      <div>
+        <h2 className="eyebrow mb-2">In-season development hierarchy · going into round {next}</h2>
+        <div className="panel overflow-x-auto"><table className="data-table" aria-label="Development hierarchy">
+          <thead><tr><th>#</th><th>Team</th><th className="r">Baseline pace (Round 1)</th><th className="r">Upgrades</th><th className="r">Current pace</th><th className="r">Net gain</th></tr></thead>
+          <tbody>{table.map((r) => (
+            <tr key={r.teamId}>
+              <td className="num">{r.rank}{r.rank !== r.baselineRank && <span className={`ml-1 text-xs ${r.rank < r.baselineRank ? "text-emerald-400" : "text-destructive"}`}>{r.rank < r.baselineRank ? "↑" : "↓"}{Math.abs(r.baselineRank - r.rank)}</span>}</td>
+              <td><TeamLink seasonId={season.id} teamId={r.teamId} /></td>
+              <td className="r num">{r.baseline.toFixed(1)}</td><td className="r num">{r.upgrades}</td><td className="r num">{r.current.toFixed(1)}</td>
+              <td className={`r num ${r.gain > 0.05 ? "text-emerald-400" : r.gain < -0.05 ? "text-destructive" : ""}`}>{signed(r.gain)} pts</td>
+            </tr>))}</tbody>
+        </table></div>
+      </div>
     </div>
   );
 }
