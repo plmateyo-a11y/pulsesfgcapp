@@ -1,5 +1,5 @@
 import type { DriverRatings, QualiRow, Race, Result, Season, TeamRatings, Upgrade } from "./types";
-import { gridFromQuali, lineup, syncGrid } from "./compute";
+import { gridFromQuali, lineup, seasonTeamIds, syncGrid } from "./compute";
 
 export const TEAM_RATING_KEYS: [keyof TeamRatings, string][] = [
   ["qualiPace", "Qualifying pace"], ["racePace", "Race pace"], ["straight", "Straight-line speed"], ["cornering", "Cornering"],
@@ -130,8 +130,20 @@ export interface Conditions {
   /** Track DNA: 0 = low-drag speed temple (Monza), 100 = max-downforce twisty (Monaco). Derived from `speed` when unset. */
   downforce?: number;
 }
-export interface SimSettings { randomness: number; driverInfluence: number; teamInfluence: number; reliability: number; weather: number; safetyCar: number; crash: number }
-export const DEFAULT_SETTINGS: SimSettings = { randomness: 50, driverInfluence: 50, teamInfluence: 70, reliability: 50, weather: 50, safetyCar: 40, crash: 30 };
+export interface SimSettings {
+  randomness: number; driverInfluence: number; teamInfluence: number; reliability: number; weather: number; safetyCar: number; crash: number;
+  /** 0–100, default 50: scales engine, gearbox and hydraulics DNF probability. */
+  mechanicalDnf?: number;
+  /** 0–100, default 50: scales crashes, spins, collision DNFs and qualifying mistakes. */
+  driverErrorRate?: number;
+  /** 0–100, default 50: scales slipstream/DRS strength against dirty-air drag. */
+  overtakingEase?: number;
+  /** 0–100, default 40: scales pit-crew blunders and slow-stop variance. */
+  pitStopVariance?: number;
+  /** 0–100, default 50: scales the Friday-to-Saturday setup window swing. */
+  setupVolatility?: number;
+}
+export const DEFAULT_SETTINGS: SimSettings = { randomness: 50, driverInfluence: 50, teamInfluence: 70, reliability: 50, weather: 50, safetyCar: 40, crash: 30, mechanicalDnf: 50, driverErrorRate: 50, overtakingEase: 50, pitStopVariance: 40, setupVolatility: 50 };
 
 const TRACKS: [RegExp, Partial<Conditions>][] = [
   [/monaco/i, { speed: "low", overtaking: 95, degradation: 25, baseLap: 72 }],
@@ -215,7 +227,8 @@ function newWeekendForm(s: Season, round: number, st: SimSettings): WeekendForm 
     if (form.teams[f.teamId] === undefined) {
       form.teams[f.teamId] = jitter(0.13) * scale;
       // Nailing or missing the setup window moves both cars of a team together.
-      form.setup[f.teamId] = clamp(jitter(SETUP_WINDOW / 2) * scale, -SETUP_WINDOW * Math.max(1, scale), SETUP_WINDOW * Math.max(1, scale));
+      const window = SETUP_WINDOW * ((st.setupVolatility ?? 50) / 50);
+      form.setup[f.teamId] = clamp(jitter(window / 2) * scale, -window * Math.max(1, scale), window * Math.max(1, scale));
     }
     form.drivers[f.driverId] = jitter(0.07) * scale;
   });
@@ -266,7 +279,7 @@ const INCIDENT_BASE = [0.04, 0.035, 0.022];
 /** Chance that a driver's session is compromised: scales with mistake rate, consistency, wet weather, the crash slider and randomness (either at 0 = no mistakes). */
 export function qualiIncidentChance(s: Season, driverId: string, session: 0 | 1 | 2, c: Conditions, st: SimSettings) {
   const d = driverR(s, driverId);
-  return clamp(INCIDENT_BASE[session] * (0.5 + d.mistakeRate / 50) * (1.25 - d.consistency / 200) * (1 + wetness(c) * 1.2) * (st.crash / 30) * (st.randomness / 50), 0, 0.4);
+  return clamp(INCIDENT_BASE[session] * (0.5 + d.mistakeRate / 50) * (1.25 - d.consistency / 200) * (1 + wetness(c) * 1.2) * (st.crash / 30) * (st.randomness / 50) * ((st.driverErrorRate ?? 50) / 50), 0, 0.4);
 }
 function rollQualiIncident(): { kind: QualiIncidentKind; loss: number } {
   const r = Math.random(), u = Math.random();
@@ -329,11 +342,15 @@ export function tyreLoss(compound: Compound, age: number, degradation: number) {
   const rate = clamp(tyre.rate * (0.8 + degradation / 250), compound === "soft" ? 0.08 : compound === "medium" ? 0.05 : 0.03, compound === "soft" ? 0.15 : compound === "medium" ? 0.1 : 0.07);
   return tyre.offset + rate * age + Math.max(0, age - life) ** 2 * 0.06;
 }
-export function dirtyAirLoss(gap: number, difficulty: number) {
-  return gap >= 1 || gap < 0 ? 0 : (0.3 + clamp(difficulty, 0, 100) * 0.005) * (1 - gap * 0.25);
+/** Time lost behind another car. Higher overtaking ease means a weaker dirty-air penalty (×1.8 at 0, ×1.0 at 50, ×0.2 at 100). */
+export function dirtyAirLoss(gap: number, difficulty: number, st?: Pick<SimSettings, "overtakingEase">) {
+  const drag = Math.max(0.2, 1.8 - ((st?.overtakingEase ?? 50) / 50) * 0.8);
+  return gap >= 1 || gap < 0 ? 0 : (0.3 + clamp(difficulty, 0, 100) * 0.005) * (1 - gap * 0.25) * drag;
 }
-export function passAdvantage(difficulty: number, drs: boolean, tyreAdvantage: number) {
-  return difficulty >= 90 ? 2.4 : 0.5 + difficulty * 0.003 - (drs && tyreAdvantage > 0.2 ? 0.3 : 0);
+/** Pace advantage needed to pass. Higher overtaking ease lowers it by up to 0.3s (and raises it by up to 0.3s when low). */
+export function passAdvantage(difficulty: number, drs: boolean, tyreAdvantage: number, st?: Pick<SimSettings, "overtakingEase">) {
+  const base = difficulty >= 90 ? 2.4 : 0.5 + difficulty * 0.003 - (drs && tyreAdvantage > 0.2 ? 0.3 : 0);
+  return st?.overtakingEase == null || st.overtakingEase === 50 ? base : Math.max(0.05, base - (st.overtakingEase - 50) * 0.006);
 }
 export interface LapSample { driverId: string; lap: number; time: number; compound: Compound; age: number; pit: boolean; stationary: number; pitLoss: number; neutralized: boolean }
 /** One car in a lap snapshot. Retired cars stay in the frame (after the running order) with `out: true`. */
@@ -374,8 +391,8 @@ export function simulateRace(s: Season, race: Race, round: number, c: Conditions
   const cars = ordered.map((f, gi) => {
     const t = teamAt(s, f.teamId, round), d = driverR(s, f.driverId);
     const roll = Math.random();
-    const pMech = (0.012 + (100 - clamp(t.reliability, 0, 100)) * 0.0016) * st.reliability / 50 * laps / 60;
-    const pCrash = (0.013 + d.mistakeRate * 0.0007) * st.crash / 30 * (1 + w * 1.5) * laps / 60;
+    const pMech = (0.012 + (100 - clamp(t.reliability, 0, 100)) * 0.0016) * st.reliability / 50 * ((st.mechanicalDnf ?? 50) / 50) * laps / 60;
+    const pCrash = (0.013 + d.mistakeRate * 0.0007) * st.crash / 30 * ((st.driverErrorRate ?? 50) / 50) * (1 + w * 1.5) * laps / 60;
     const reason = roll < pMech ? MECH[Math.floor(Math.random() * MECH.length)] : roll < pMech + pCrash ? DRIVER_ERR[Math.floor(Math.random() * DRIVER_ERR.length)] : undefined;
     const retireLap = reason ? (roll >= pMech && Math.random() < 0.35 ? 1 : 1 + Math.floor(Math.random() * laps)) : Infinity;
     const compound: Compound = sprint ? "medium" : Math.random() < 0.3 ? "soft" : Math.random() < 0.25 ? "hard" : "medium";
@@ -414,8 +431,11 @@ export function simulateRace(s: Season, race: Race, round: number, c: Conditions
       const inLap = car.stops.includes(lap + 1);
       let stationary = 0, pitLoss = 0;
       if (pit) {
+        const pitRisk = (st.pitStopVariance ?? 40) / 50;
         const roll = Math.random();
-        stationary = roll < 0.002 ? 12 + Math.random() * 8 : roll < 0.03 ? 4 + Math.random() * 4 : 2 + Math.random();
+        stationary = roll < 0.003 * pitRisk ? 8.5 + Math.random() * 6.5
+                   : roll < 0.04 * pitRisk ? 4.2 + Math.random() * 3.3
+                   : 2.0 + Math.random() * 0.7;
         pitLoss = 18 + c.overtaking * 0.06 + (stationary - 2.5);
         car.compound = car.compound === "hard" ? "medium" : "hard";
         car.age = 0; car.pits++; lastPit.set(car.id, lap);
@@ -424,7 +444,7 @@ export function simulateRace(s: Season, race: Race, round: number, c: Conditions
       const tyre = tyreLoss(car.compound, car.age, c.degradation);
       const free = Math.max(c.baseLap, c.baseLap + 2.4 + car.pace + tyre - 0.03 * lap + w * c.baseLap * 0.09 + jitter(0.1) * randomScale * (1.2 - car.d.consistency / 250));
       let duration = free + (lap === 1 ? 4 + i * 0.12 : 0) + (pit ? 3 : inLap ? 2 : 0);
-      if (ahead && !ahead.retired && gap < 1 && !sc && !vsc) duration += dirtyAirLoss(gap, c.overtaking);
+      if (ahead && !ahead.retired && gap < 1 && !sc && !vsc) duration += dirtyAirLoss(gap, c.overtaking, st);
       if (sc) duration = c.baseLap * 1.4;
       else if (vsc) duration = c.baseLap * 1.25;
       duration += pitLoss * (sc ? 0.6 : vsc ? 0.7 : 1);
@@ -451,7 +471,7 @@ export function simulateRace(s: Season, race: Race, round: number, c: Conditions
         const pitCycle = a.pit || b.pit;
         const priorGap = (previousElapsed.get(car.id) ?? 0) - (previousElapsed.get(ahead.id) ?? 0);
         const advantage = a.free - b.free;
-        const allowed = !sc && !vsc && advantage > passAdvantage(c.overtaking, s.year >= 2011 && w === 0 && lap > 2 && priorGap < 1, a.tyre - b.tyre);
+        const allowed = !sc && !vsc && advantage > passAdvantage(c.overtaking, s.year >= 2011 && w === 0 && lap > 2 && priorGap < 1, a.tyre - b.tyre, st);
         if (!pitCycle && !allowed) { car.elapsed = ahead.elapsed + 0.2; break; }
         if (!pitCycle) { overtakes++; events.push({ type: "pass", lap, id: car.id, other: ahead.id, pos: j }); }
         else {
@@ -493,4 +513,52 @@ export function simulateWeekend(s: Season, race: Race, c: Conditions, st: SimSet
   }
   syncGrid(race);
   return { q, r, sp };
+}
+
+// ------------------------------------------------------------------ R&D presets, driver priority and the development hierarchy
+
+/** One-click development packages for the Upgrades tab. Values are rating points (one point ≈ 0.09s of lap time). */
+export const RD_PRESETS: { id: string; label: string; qualiPace: number; racePace: number }[] = [
+  { id: "custom", label: "Custom part", qualiPace: 1, racePace: 1 },
+  { id: "floor", label: "Major Floor & Venturi Tunnels", qualiPace: 1.2, racePace: 1.3 },
+  { id: "lowdrag", label: "Low-Drag Monza Aero Spec", qualiPace: 0.8, racePace: 0.9 },
+  { id: "highdf", label: "High-Downforce Wing Spec", qualiPace: 1.1, racePace: 1.1 },
+  { id: "engine", label: "Engine Spec B & Cooling", qualiPace: 0.6, racePace: 0.8 },
+  { id: "weight", label: "Chassis Weight Stripping", qualiPace: 0.5, racePace: 0.5 },
+];
+
+/** Rounds a "Driver 1 priority" part is exclusive before the whole team gets it. */
+export const UPGRADE_PRIORITY_ROUNDS = 2;
+
+export interface UpgradeForm { teamId: string; round: number; name: string; qualiPace: number; racePace: number; priority: "team" | "driver1" }
+
+/**
+ * Turns the Upgrades form into stored parts. A team-wide part is one entry. "Driver 1 priority" is two: an exclusive
+ * copy for the team's first driver that lasts `UPGRADE_PRIORITY_ROUNDS` rounds, then the team-wide copy.
+ */
+export function buildUpgrades(s: Season, f: UpgradeForm, newId: () => string): Upgrade[] {
+  const base = { teamId: f.teamId, qualiPace: f.qualiPace, racePace: f.racePace };
+  const first = lineup(s, f.round).find((x) => x.teamId === f.teamId)?.driverId;
+  if (f.priority !== "driver1" || !first) return [{ id: newId(), round: f.round, name: f.name, ...base }];
+  return [
+    { id: newId(), round: f.round, name: `${f.name} (driver priority)`, ...base, driverId: first, until: f.round + UPGRADE_PRIORITY_ROUNDS },
+    { id: newId(), round: f.round + UPGRADE_PRIORITY_ROUNDS, name: f.name, ...base },
+  ];
+}
+
+export interface HierarchyRow { teamId: string; baseline: number; upgrades: number; current: number; gain: number; rank: number; baselineRank: number }
+
+/**
+ * In-season pace progression per team. Baseline is the car at round 1 without any upgrades; current is the car going
+ * into `round` (upgrades, development and live form included). Rows are ordered by current pace.
+ */
+export function developmentHierarchy(s: Season, round: number): HierarchyRow[] {
+  const bare: Season = { ...s, upgrades: [], autoDevelopment: false };
+  const rows = seasonTeamIds(s).map((teamId) => {
+    const baseline = teamAt(bare, teamId, 1).racePace, current = teamAt(s, teamId, round).racePace;
+    return { teamId, baseline, current, gain: current - baseline, upgrades: (s.upgrades ?? []).filter((u) => u.teamId === teamId && !u.driverId).length, rank: 0, baselineRank: 0 };
+  });
+  [...rows].sort((a, b) => b.baseline - a.baseline).forEach((r, i) => (r.baselineRank = i + 1));
+  rows.sort((a, b) => b.current - a.current).forEach((r, i) => (r.rank = i + 1));
+  return rows;
 }

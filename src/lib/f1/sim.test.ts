@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildTemplate } from "./library";
 import { T2024 } from "./library/data-modern";
-import { developmentGain, DEFAULT_SETTINGS, defaultConditions, defaultDriver, dirtyAirLoss, passAdvantage, paceLoss, simulateQualifying, simulateWeekend, teamPreset, trackDownforce, tyreLoss, SETUP_WINDOW, QUALI_DRIVER_WEIGHT, QUALI_TEAM_WEIGHT } from "./sim";
-import { teamOf } from "./compute";
+import { RD_PRESETS, teamAt, UPGRADE_PRIORITY_ROUNDS, buildUpgrades, developmentHierarchy, developmentGain, DEFAULT_SETTINGS, defaultConditions, defaultDriver, dirtyAirLoss, passAdvantage, paceLoss, simulateQualifying, simulateWeekend, teamPreset, trackDownforce, tyreLoss, SETUP_WINDOW, QUALI_DRIVER_WEIGHT, QUALI_TEAM_WEIGHT } from "./sim";
+import { lineup, teamOf } from "./compute";
 
 function seeded(seed: number) {
   return () => {
@@ -209,5 +209,132 @@ describe("track DNA", () => {
     season.ratings!.drivers.x = defaultDriver(85);
     const team = Object.keys(season.ratings!.teams)[0];
     expect(paceLoss(season, "x", team, 1, c, DEFAULT_SETTINGS, "quali")).toBe(paceLoss(season, "x", team, 1, c, DEFAULT_SETTINGS, "quali"));
+  });
+});
+
+describe("extended simulation settings", () => {
+  const base = DEFAULT_SETTINGS;
+  /** Simulate `n` weekends with the given settings and return what happened. */
+  function sweep(settings: typeof DEFAULT_SETTINGS, n = 60, seed = 2024) {
+    const season = buildTemplate(T2024, {}, {}).season;
+    vi.spyOn(Math, "random").mockImplementation(seeded(seed));
+    const out = { mech: 0, error: 0, passes: 0, stops: [] as number[], qualiIncidents: 0, widestSetup: 0 };
+    for (let i = 0; i < n; i++) {
+      const race = season.races[i % season.races.length];
+      const w = simulateWeekend(season, race, { ...defaultConditions(race), weather: "dry" }, settings)!;
+      w.r!.replay.events.forEach((e) => {
+        if (e.type === "retire") (e.driverError ? out.error++ : out.mech++);
+        else if (e.type === "pass") out.passes++;
+        else if (e.type === "pit") out.stops.push(e.stationary);
+      });
+      out.qualiIncidents += w.q!.incidents.length;
+      Object.values(w.q!.setup).forEach((v) => (out.widestSetup = Math.max(out.widestSetup, Math.abs(v))));
+    }
+    vi.restoreAllMocks();
+    return out;
+  }
+
+  it("defaults reproduce the previous behaviour", () => {
+    expect(DEFAULT_SETTINGS).toMatchObject({ mechanicalDnf: 50, driverErrorRate: 50, overtakingEase: 50, pitStopVariance: 40, setupVolatility: 50 });
+    expect(dirtyAirLoss(0, 50, DEFAULT_SETTINGS)).toBeCloseTo(dirtyAirLoss(0, 50));
+    expect(passAdvantage(30, false, 0, DEFAULT_SETTINGS)).toBeCloseTo(passAdvantage(30, false, 0));
+    // Saves from before these settings existed have no values and fall back to the defaults.
+    const legacy = { randomness: 50, driverInfluence: 50, teamInfluence: 70, reliability: 50, weather: 50, safetyCar: 40, crash: 30 };
+    expect(sweep(legacy, 8).mech).toBe(sweep(base, 8).mech);
+  });
+
+  it("mechanical failure rate scales engine, gearbox and hydraulics DNFs but not crashes", () => {
+    const none = sweep({ ...base, mechanicalDnf: 0 }), normal = sweep(base), lots = sweep({ ...base, mechanicalDnf: 100 });
+    expect(none.mech).toBe(0);
+    expect(lots.mech).toBeGreaterThan(normal.mech * 1.4);
+    expect(normal.mech).toBeGreaterThan(0);
+    expect(Math.abs(lots.error - normal.error)).toBeLessThan(normal.error * 0.5 + 6);
+  });
+
+  it("driver error rate scales crashes, spins, collisions and qualifying mistakes", () => {
+    const none = sweep({ ...base, driverErrorRate: 0 }), normal = sweep(base), lots = sweep({ ...base, driverErrorRate: 100 });
+    expect(none.error).toBe(0);
+    expect(none.qualiIncidents).toBe(0);
+    expect(lots.error).toBeGreaterThan(normal.error * 1.4);
+    expect(lots.qualiIncidents).toBeGreaterThan(normal.qualiIncidents * 1.4);
+    expect(Math.abs(lots.mech - normal.mech)).toBeLessThan(normal.mech * 0.5 + 6);
+  });
+
+  it("overtaking ease weakens dirty air and lowers the advantage needed to pass", () => {
+    expect(dirtyAirLoss(0, 0, { overtakingEase: 0 })).toBeCloseTo(0.3 * 1.8);
+    expect(dirtyAirLoss(0, 0, { overtakingEase: 50 })).toBeCloseTo(0.3);
+    expect(dirtyAirLoss(0, 0, { overtakingEase: 100 })).toBeCloseTo(0.3 * 0.2);
+    expect(dirtyAirLoss(1, 0, { overtakingEase: 0 })).toBe(0);
+    expect(passAdvantage(30, false, 0, { overtakingEase: 100 })).toBeCloseTo(passAdvantage(30, false, 0) - 0.3);
+    expect(passAdvantage(30, false, 0, { overtakingEase: 0 })).toBeCloseTo(passAdvantage(30, false, 0) + 0.3);
+    expect(passAdvantage(95, true, 1, { overtakingEase: 100 })).toBeCloseTo(2.1);
+    expect(passAdvantage(0, true, 1, { overtakingEase: 100 })).toBeGreaterThan(0);
+    const hard = sweep({ ...base, overtakingEase: 0 }), easy = sweep({ ...base, overtakingEase: 100 });
+    expect(easy.passes).toBeGreaterThan(hard.passes * 1.3);
+  });
+
+  it("pit stop variance controls blunders and slow stops, not normal stops", () => {
+    const calm = sweep({ ...base, pitStopVariance: 0 }, 80), normal = sweep(base, 80), wild = sweep({ ...base, pitStopVariance: 100 }, 80);
+    const over = (a: number[], t: number) => a.filter((x) => x > t).length / a.length;
+    expect(Math.min(...calm.stops)).toBeGreaterThanOrEqual(2.0);
+    expect(Math.max(...calm.stops)).toBeLessThanOrEqual(2.7);
+    expect(over(wild.stops, 4)).toBeGreaterThan(over(normal.stops, 4));
+    expect(over(normal.stops, 4)).toBeGreaterThan(0);
+    expect(over(wild.stops, 4)).toBeLessThan(0.15);
+    wild.stops.forEach((x) => { expect(x).toBeGreaterThanOrEqual(2.0); expect(x).toBeLessThanOrEqual(15); });
+    expect(Math.max(...wild.stops)).toBeGreaterThan(8);
+  });
+
+  it("setup volatility scales the weekend setup window", () => {
+    const flat = sweep({ ...base, setupVolatility: 0 }, 40), normal = sweep(base, 40), wild = sweep({ ...base, setupVolatility: 100 }, 40);
+    expect(flat.widestSetup).toBe(0);
+    expect(normal.widestSetup).toBeLessThanOrEqual(SETUP_WINDOW + 1e-9);
+    expect(wild.widestSetup).toBeGreaterThan(normal.widestSetup * 1.3);
+    expect(wild.widestSetup).toBeLessThanOrEqual(SETUP_WINDOW * 2 + 1e-9);
+  });
+});
+
+describe("R&D presets, driver priority and the development hierarchy", () => {
+  const preset = (id: string) => RD_PRESETS.find((p) => p.id === id)!;
+  it("lists the presets with their pace values", () => {
+    expect(RD_PRESETS.map((p) => p.label)).toEqual(["Custom part", "Major Floor & Venturi Tunnels", "Low-Drag Monza Aero Spec", "High-Downforce Wing Spec", "Engine Spec B & Cooling", "Chassis Weight Stripping"]);
+    expect([preset("floor"), preset("lowdrag"), preset("highdf"), preset("engine"), preset("weight")].map((p) => [p.qualiPace, p.racePace])).toEqual([[1.2, 1.3], [0.8, 0.9], [1.1, 1.1], [0.6, 0.8], [0.5, 0.5]]);
+  });
+
+  it("builds a team-wide part as one entry and a driver-priority part as an exclusive copy then the team-wide one", () => {
+    const season = buildTemplate(T2024, {}, {}).season;
+    const team = season.teamIds[0];
+    let n = 0; const id = () => `u${n++}`;
+    const form = { teamId: team, round: 3, name: "Wing", qualiPace: 1.1, racePace: 1.1 };
+    const wide = buildUpgrades(season, { ...form, priority: "team" }, id);
+    expect(wide).toHaveLength(1); expect(wide[0].driverId).toBeUndefined();
+    const prio = buildUpgrades(season, { ...form, priority: "driver1" }, id);
+    expect(prio).toHaveLength(2);
+    const first = lineup(season, 3).find((x) => x.teamId === team)!.driverId, mate = lineup(season, 3).find((x) => x.teamId === team && x.driverId !== first)!.driverId;
+    expect(prio[0]).toMatchObject({ driverId: first, round: 3, until: 3 + UPGRADE_PRIORITY_ROUNDS });
+    expect(prio[1]).toMatchObject({ round: 3 + UPGRADE_PRIORITY_ROUNDS, name: "Wing" });
+    const s = { ...season, upgrades: prio };
+    const racePace = (d: string, r: number) => teamAt(s, team, r, d).racePace;
+    expect(racePace(first, 3)).toBeCloseTo(racePace(mate, 3) + 1.1, 6);
+    expect(racePace(first, 4)).toBeCloseTo(racePace(mate, 4) + 1.1, 6);
+    expect(racePace(mate, 5)).toBeCloseTo(racePace(first, 5), 6);
+    expect(racePace(mate, 5)).toBeCloseTo(racePace(mate, 2) + 1.1, 6);
+    expect(buildUpgrades({ ...season, entries: [], transfers: [] }, { ...form, priority: "driver1" }, id)).toHaveLength(1);
+  });
+
+  it("ranks teams by current pace and reports each team's net gain over its round-1 baseline", () => {
+    const season = buildTemplate(T2024, {}, {}).season;
+    const [a, b] = season.teamIds;
+    const table0 = developmentHierarchy(season, 5);
+    expect(table0).toHaveLength(season.teamIds.length);
+    table0.forEach((r) => { expect(r.gain).toBeCloseTo(0, 6); expect(r.upgrades).toBe(0); expect(r.rank).toBe(r.baselineRank); });
+    expect(table0.map((r) => r.current)).toEqual([...table0.map((r) => r.current)].sort((x, y) => y - x));
+    season.upgrades = [{ id: "1", teamId: a, round: 2, name: "A", qualiPace: 1, racePace: 4 }, { id: "2", teamId: a, round: 3, name: "B", qualiPace: 1, racePace: 1 }, { id: "3", teamId: b, round: 9, name: "late", qualiPace: 1, racePace: 9 }];
+    const t = developmentHierarchy(season, 5);
+    const rowA = t.find((r) => r.teamId === a)!, rowB = t.find((r) => r.teamId === b)!;
+    expect(rowA.upgrades).toBe(2); expect(rowA.gain).toBeCloseTo(5, 6); expect(rowA.current).toBeCloseTo(rowA.baseline + 5, 6);
+    expect(rowB.upgrades).toBe(1); expect(rowB.gain).toBeCloseTo(0, 6); // arrives after round 5
+    expect(developmentHierarchy(season, 9).find((r) => r.teamId === b)!.gain).toBeCloseTo(9, 6);
+    expect(t[0].rank).toBe(1);
   });
 });
