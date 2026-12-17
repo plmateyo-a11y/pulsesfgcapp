@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Dices, Play, Plus, RotateCcw, Trash2, Tv, Zap } from "lucide-react";
+import { Dices, Play, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { useStudio } from "@/lib/f1/store";
 import { DriverLink, Empty, Flag, PageTitle, TeamLink } from "@/components/f1/bits";
@@ -93,7 +93,7 @@ function Weekend({ season, st, setSt }: { season: Season; st: SimSettings; setSt
   if (!race) return <Empty>Add races to the calendar first.</Empty>;
   const c = cond ?? defaultConditions(race);
   const round = season.races.indexOf(race) + 1;
-   const run = (parts: { quali?: boolean; race?: boolean }, watch = false) => {
+  const run = (parts: { quali?: boolean; race?: boolean }) => {
     if (!lineup(season, round).length) return alert("No drivers are entered for this round.");
     let res: ReturnType<typeof simulateWeekend> = null;
     save(season.id, (s) => { const r = s.races.find((x) => x.id === race.id)!; res = simulateWeekend(s, r, c, st, parts); });
@@ -102,10 +102,8 @@ function Weekend({ season, st, setSt }: { season: Season; st: SimSettings; setSt
     const rr = out?.r;
     setLog(rr ? { sc: rr.safetyCars, incidents: rr.incidents } : null);
     if (out?.q) setQlog({ incidents: out.q.incidents, setup: out.q.setup });
-    if (rr?.replay) {
-      setReplay(rr.replay);
-      setWatching(watch);
-    }
+    // The result is saved straight away; the viewer replays it lap by lap and the classification appears at the flag.
+    if (rr?.replay) { setReplay(rr.replay); setWatching(true); }
   };
   // Driver of the Day: the finisher who gained the most places from the grid.
   const dotd = race.results.reduce<{ id: string; gained: number } | null>((best, r, i) => {
@@ -138,58 +136,21 @@ function Weekend({ season, st, setSt }: { season: Season; st: SimSettings; setSt
           </div>
         </div>
         <SettingsPanel st={st} setSt={setSt} />
-             <div className="flex flex-wrap items-center gap-2">
-          <button className="btn" onClick={() => run({ quali: true })} title="Simulate qualifying session only">
-            <Play size={14} /> Qualifying
-          </button>
-          <button className="btn" onClick={() => run({ race: true }, false)} title="Simulate race instantly">
-            <Zap size={14} className="text-amber-400" /> Quick race
-          </button>
-          <button className="btn" onClick={() => run({ race: true }, true)} title="Watch race live lap-by-lap">
-            <Tv size={14} className="text-teal" /> Watch race
-          </button>
-          <button className="btn" onClick={() => run({ quali: true, race: true }, false)} title="Simulate quali and race instantly">
-            <Zap size={14} className="text-amber-400" /> Quick weekend
-          </button>
-          <button className="btn btn-primary" onClick={() => run({ quali: true, race: true }, true)} title="Simulate quali and watch race live">
-            <Play size={14} /> Full weekend &amp; watch
-          </button>
-          {last && (
-            <button className="btn btn-ghost" onClick={() => run(last, false)} title="Simulate again with last settings">
-              <RotateCcw size={14} /> Repeat
-            </button>
-          )}
-        </div>
+      </aside>
+      <div className="min-w-0 space-y-4">
+        <div className="flex flex-wrap gap-2">
+          <button className="btn" onClick={() => run({ quali: true })}><Play size={14} /> Simulate qualifying</button>
+          <button className="btn" onClick={() => run({ race: true })}><Play size={14} /> Simulate race</button>
+          <button className="btn" onClick={() => run({ quali: true, race: true })}><Play size={14} /> Simulate weekend</button>
+          <button className="btn btn-primary" onClick={() => run({ quali: true, race: true })}><Play size={14} /> Full weekend &amp; watch</button>
           {last && <button className="btn" onClick={() => run(last)}><RotateCcw size={14} /> Simulate again</button>}
-             {replay && watching && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between px-1">
-              <span className="text-xs text-muted-foreground flex items-center gap-1.5">
-                <Tv size={13} className="text-teal" /> Live lap-by-lap broadcast
-              </span>
-              <button
-                type="button"
-                className="btn btn-sm btn-ghost text-xs"
-                onClick={() => setWatching(false)}
-                title="Exit live viewer and jump straight to final race classification"
-              >
-                <Zap size={13} /> Skip to results
-              </button>
-            </div>
-            <RaceViewer replay={replay} teamOf={teamIdOf} onFinish={() => setWatching(false)} />
-          </div>
-        )}
-        {isRaceDone(race) && !watching && (
+        </div>
+        {race.quali.length > 0 && (
           <div>
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="eyebrow">Race {log ? `· ${log.sc} safety car${log.sc === 1 ? "" : "s"}` : ""}</h2>
-              {replay && (
-                <button className="btn btn-sm btn-ghost" onClick={() => setWatching(true)}>
-                  <Tv size={14} className="text-teal" /> Watch race replay
-                </button>
-              )}
-            </div>
-
+            <h2 className="eyebrow mb-2">Qualifying</h2>
+            <div className="panel overflow-x-auto"><table className="data-table">
+              <thead><tr><th>Pos</th><th>Driver</th><th>Team</th><th className="r">Q1</th><th className="r">Q2</th><th className="r">Q3</th><th className="r">Gap</th></tr></thead>
+              <tbody>{race.quali.map((q, i) => {
                 const best = q.q3 || q.q2 || q.q1; const ref = pole ? (pole.q3 || pole.q2 || pole.q1) : "";
                 const tm = teamIdOf(q.driverId);
                 return (<tr key={q.driverId}><td className="num">{i + 1}</td><td><DriverLink seasonId={season.id} driverId={q.driverId} /></td><td>{tm ? <TeamLink seasonId={season.id} teamId={tm} /> : "—"}</td>
