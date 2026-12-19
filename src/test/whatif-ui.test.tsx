@@ -202,4 +202,20 @@ describe("What-if page", () => {
     click(host.querySelector("button[aria-label='Delete scenario']")!); await flush();
     expect(useStudio.getState().seasons[0].scenarios).toHaveLength(1);
   });
+
+  it("plots the title race, round by round, for the real season against the scenario", async () => {
+    const season = seedStore([newScenario(1, { noDnf: true })]);
+    const rounds = season.races.filter((r) => r.results.length).length;
+    await mount(`/seasons/${season.id}/whatif`);
+    click(tab("Title race")); await flush();
+    const svg = host.querySelector("svg[aria-label^='Championship points']")!;
+    expect(svg).toBeTruthy();
+    const paths = [...svg.querySelectorAll("path")];
+    expect(paths.length).toBeGreaterThanOrEqual(4); expect(paths.length % 2).toBe(0);
+    expect(paths.filter((p) => p.getAttribute("stroke-dasharray")).length).toBe(paths.length / 2);
+    paths.forEach((p) => expect(p.getAttribute("d")).not.toContain("NaN"));
+    expect(text()).toContain(`After round ${rounds}`);
+    expect(host.querySelectorAll("table[aria-label='Leader after each round'] tbody tr")).toHaveLength(rounds);
+    expect(text()).toContain("Solid = scenario");
+  });
 });
