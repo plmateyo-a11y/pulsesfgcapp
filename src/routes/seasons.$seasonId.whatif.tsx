@@ -7,8 +7,8 @@ import { PageTitle, Flag } from "@/components/f1/bits";
 import { computeSeason } from "@/lib/f1/compute";
 import { POINTS_PRESETS } from "@/lib/f1/points";
 import { uid } from "@/lib/f1/format";
-import { DNF_CAUSES, applyScenario, baseOf, championsBySystem, dnfLedger, dnfRows, fixDriverLuck, luckTable, newScenario, titleOf } from "@/lib/f1/whatif";
-import { EditsTab, LedgerTab, LuckTab, RestorePanel, SummaryCards, SystemsTab, type Summary } from "@/components/f1/WhatIfPanels";
+import { DNF_CAUSES, applyScenario, baseOf, championsBySystem, dnfLedger, dnfRows, fixDriverLuck, luckTable, newScenario, titleOf, titleRace } from "@/lib/f1/whatif";
+import { EditsTab, LedgerTab, LuckTab, RestorePanel, SummaryCards, SystemsTab, TitleRaceTab, type Summary } from "@/components/f1/WhatIfPanels";
 import type { Scenario } from "@/lib/f1/types";
 
 export const Route = createFileRoute("/seasons/$seasonId/whatif")({
@@ -25,8 +25,8 @@ export const Route = createFileRoute("/seasons/$seasonId/whatif")({
   component: WhatIf,
 });
 
-type Tab = "standings" | "dnf" | "luck" | "edits" | "systems";
-const TABS: [Tab, string][] = [["standings", "Standings"], ["dnf", "DNF ledger"], ["luck", "Luck"], ["edits", "Result edits"], ["systems", "Points systems"]];
+type Tab = "standings" | "title" | "dnf" | "luck" | "edits" | "systems";
+const TABS: [Tab, string][] = [["standings", "Standings"], ["title", "Title race"], ["dnf", "DNF ledger"], ["luck", "Luck"], ["edits", "Result edits"], ["systems", "Points systems"]];
 
 function WhatIf() {
   const { seasonId } = Route.useParams();
@@ -47,6 +47,7 @@ function WhatIf() {
   const alt = useMemo(() => (season && sc ? computeSeason(applyScenario(season, sc)) : null), [season, sc]);
   const ledger = useMemo(() => (season && sc && tab === "dnf" ? dnfLedger(season, sc) : []), [resultsSig, baseKey, tab]); // eslint-disable-line react-hooks/exhaustive-deps
   const luck = useMemo(() => (season && sc && (tab === "luck") ? luckTable(season, sc) : []), [resultsSig, baseKey, tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  const race = useMemo(() => (season && sc && tab === "title" ? titleRace(season, sc) : null), [season, sc, tab]);
   const systems = useMemo(() => (season && sc && tab === "systems" ? championsBySystem(season, sc) : []), [season, sc, tab]);
   if (!season || !stats) return null;
 
@@ -153,6 +154,7 @@ function WhatIf() {
                 </section>
               </div>
             )}
+            {tab === "title" && race && <TitleRaceTab race={race} />}
             {tab === "dnf" && summary && <LedgerTab season={season} sc={sc} ledger={ledger} baseTitle={summary.baseTitle} edit={edit} />}
             {tab === "luck" && <LuckTab luck={luck} rows={allRows} sc={sc} edit={edit} />}
             {tab === "edits" && <EditsTab season={season} sc={sc} edit={edit} />}
