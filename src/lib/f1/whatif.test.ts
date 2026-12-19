@@ -5,7 +5,7 @@ import { computeSeason } from "./compute";
 import { DEFAULT_SETTINGS, defaultConditions, simulateWeekend } from "./sim";
 import {
   addEdit, applyScenario, baseOf, championsBySystem, clearRestores, dnfCause, dnfKey, dnfLedger, dnfRows, fixDriverLuck, luckTable, newScenario, reclassify,
-  restoreTarget, setRestorePlace, setRestored, titleOf, toggleCause,
+  restoreTarget, setRestorePlace, setRestored, titleOf, titleRace, toggleCause,
 } from "./whatif";
 import type { Result, Season } from "./types";
 
@@ -216,5 +216,59 @@ describe("on a simulated season", () => {
     const alt = applyScenario(s, legacy);
     expect(alt.races.every((r) => r.results.every((x) => x.status === "FIN"))).toBe(true);
     expect(dnfKey("r", "race", "d")).toBe("r:race:d");
+  });
+});
+
+describe("the title race round by round", () => {
+  /** Three rounds, hand-checked: real A 26 / C 24 / B 16; with B's round-2 retirement at P1 restored, B 26 / A 24 / C 22. */
+  function three(): Season {
+    const season = buildTemplate(T2024, {}, {}).season;
+    season.races = season.races.slice(0, 3);
+    const rounds = [
+      [res("a", "FIN"), res("c", "FIN"), res("b", "FIN")],
+      [res("a", "FIN"), res("c", "FIN"), res("d", "FIN"), res("b", "DNF", { runPos: 1, reason: "Engine", time: "Engine" })],
+      [res("b", "FIN"), res("c", "FIN"), res("a", "FIN"), res("d", "FIN")],
+    ];
+    season.races.forEach((r, i) => { r.results = rounds[i]; r.sprintResults = []; r.status = "completed"; });
+    season.points = { ...season.points, race: [10, 8, 6, 5, 4, 3, 2, 1], sprint: [], fastestLap: 0, pole: 0, flTopN: 10, bestResults: 99 };
+    return season;
+  }
+  const restoreB = (s: Season) => { const sc = newScenario(1); setRestored(sc, dnfRows(s).find((r) => r.driverId === ID.b)!, true); return sc; };
+
+  it("tracks cumulative points for the real season and the scenario, and finds the round the title changes hands", () => {
+    const s = three();
+    const t = titleRace(s, restoreB(s));
+    expect(t.rounds.map((r) => r.round)).toEqual([1, 2, 3]);
+    expect(t.real[ID.a]).toEqual([10, 20, 26]); expect(t.alt[ID.a]).toEqual([10, 18, 24]);
+    expect(t.real[ID.b]).toEqual([6, 6, 16]); expect(t.alt[ID.b]).toEqual([6, 16, 26]);
+    expect(t.realLeader).toEqual([ID.a, ID.a, ID.a]);
+    expect(t.altLeader).toEqual([ID.a, ID.a, ID.b]);
+    expect(t.divergent).toEqual([3]);
+    expect(t.leadChanges).toEqual([3]);
+    expect(t.contenders).toEqual(expect.arrayContaining([ID.a, ID.b, ID.c]));
+  });
+
+  it("is identical to the real season when the scenario changes nothing, and ends on the scenario's final standings", () => {
+    const s = three();
+    const none = titleRace(s, newScenario(1));
+    expect(none.alt).toEqual(none.real); expect(none.divergent).toEqual([]); expect(none.leadChanges).toEqual([]);
+    const sc = restoreB(s), t = titleRace(s, sc);
+    const final = Object.fromEntries(computeSeason(applyScenario(s, sc)).driverStandings.map((d) => [d.id, d.points]));
+    t.contenders.forEach((id) => { expect(t.alt[id][2]).toBe(final[id]); expect(t.real[id][2]).toBe(computeSeason(s).drivers[id].points); });
+  });
+
+  it("follows the scenario's other rules: an excluded race scores nothing, a different points system re-scores every round", () => {
+    const s = three();
+    const noRace3 = titleRace(s, newScenario(1, { excludedRaces: [s.races[2].id] }));
+    expect(noRace3.alt[ID.a]).toEqual([10, 20, 20]); expect(noRace3.real[ID.a]).toEqual([10, 20, 26]);
+    const modern = titleRace(s, newScenario(2, { preset: "Modern F1" }));
+    expect(modern.alt[ID.a][0]).toBe(25); expect(modern.real[ID.a][0]).toBe(10);
+  });
+
+  it("does not need the real season to be finished: only completed races are plotted", () => {
+    const s = three(); s.races[2].results = []; s.races[2].status = "scheduled";
+    expect(titleRace(s, newScenario(1)).rounds).toHaveLength(2);
+    s.races.forEach((r) => { r.results = []; r.status = "scheduled"; });
+    expect(titleRace(s, newScenario(1)).rounds).toEqual([]);
   });
 });

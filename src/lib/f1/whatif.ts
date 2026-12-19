@@ -220,6 +220,43 @@ export function championsBySystem(season: Season, sc: Scenario): SystemRow[] {
   });
 }
 
+// ------------------------------------------------------------------ the title race, round by round
+
+export interface TitleRace {
+  rounds: { round: number; name: string }[];
+  /** The drivers worth plotting: the scenario's top three and the real champion. */
+  contenders: string[];
+  /** Cumulative points after each round, real season and scenario. */
+  real: Record<string, number[]>;
+  alt: Record<string, number[]>;
+  realLeader: (string | null)[];
+  altLeader: (string | null)[];
+  /** Rounds after which the scenario's championship leader is not the real leader. */
+  divergent: number[];
+  /** Rounds after which the scenario's lead changes hands. */
+  leadChanges: number[];
+}
+
+/** Championship standings after every round for the real season and for the scenario, to see when the title would have moved. */
+export function titleRace(season: Season, sc: Scenario): TitleRace {
+  // The scenario is applied once to the whole season, then both versions are cut round by round, so a restored DNF is
+  // placed the same way in every round's standings.
+  const altFull = applyScenario(season, sc);
+  const done = season.races.map((r, i) => ({ r, i })).filter(({ r }) => isRaceDone(r));
+  const cut = (s: Season, n: number): Season => ({ ...s, races: s.races.slice(0, n) });
+  const realSt = done.map(({ i }) => standings(cut(season, i + 1))), altSt = done.map(({ i }) => standings(cut(altFull, i + 1)));
+  const finalAlt = altSt[altSt.length - 1] ?? [], finalReal = realSt[realSt.length - 1] ?? [];
+  const contenders = [...new Set([...finalAlt.slice(0, 3).map((d) => d.id), ...(finalReal[0] ? [finalReal[0].id] : [])])];
+  const track = (st: Standing[][]) => Object.fromEntries(contenders.map((id) => [id, st.map((x) => pointsOf(x, id))]));
+  const leader = (st: Standing[]) => (st[0] && st[0].points > 0 ? st[0].id : null);
+  const realLeader = realSt.map(leader), altLeader = altSt.map(leader);
+  return {
+    rounds: done.map(({ r, i }) => ({ round: i + 1, name: r.name })), contenders, real: track(realSt), alt: track(altSt), realLeader, altLeader,
+    divergent: done.flatMap(({ i }, k) => (altLeader[k] !== realLeader[k] ? [i + 1] : [])),
+    leadChanges: done.flatMap(({ i }, k) => (k > 0 && altLeader[k] !== altLeader[k - 1] ? [i + 1] : [])),
+  };
+}
+
 // ------------------------------------------------------------------ scenario editing helpers
 
 export const newScenario = (n: number, over: Partial<Scenario> = {}): Scenario => ({
