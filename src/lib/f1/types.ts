@@ -45,6 +45,10 @@ export interface Result {
   startTyre?: "soft" | "medium" | "hard";
   /** Time of the fastest lap, set on the fastest car of a simulated race. */
   fastestLapTime?: string;
+  /** Lap a simulated car retired on. */
+  dnfLap?: number;
+  /** Running position (among cars still racing) when a simulated car retired. */
+  runPos?: number;
 }
 
 export interface QualiRow {
@@ -220,4 +224,19 @@ export interface GraphicTemplate {
   name: string;
   settings: GraphicSettings;
 }
-export interface Scenario { id: string; name: string; preset: string; excludedRaces: string[]; excludedDrivers: string[]; noDnf: boolean; noFastestLap: boolean }
+/** Why a car did not finish, grouped for the What-If DNF analysis. */
+export type DnfCause = "mechanical" | "driver" | "collision" | "unknown";
+/** A hand-made change to one race result: finish a driver in a chosen place, or retire him. */
+export interface ResultEdit { id: string; raceId: string; driverId: string; kind: "finish" | "retire"; position?: number }
+export interface Scenario {
+  id: string; name: string; preset: string; excludedRaces: string[]; excludedDrivers: string[];
+  /** Legacy "perfect reliability" switch: restores every DNF. Same as restoring all causes. */
+  noDnf: boolean; noFastestLap: boolean;
+  /** Causes whose DNFs are put back into the classification, at the place the car was running. */
+  restoreCauses?: DnfCause[];
+  /** Individual DNFs to restore, keyed `${raceId}:${session}:${driverId}`. The value is the finishing place; 0 = where he was running. */
+  restore?: Record<string, number>;
+  /** DNFs that stay as they were even though their cause is being restored. */
+  keep?: string[];
+  edits?: ResultEdit[];
+}

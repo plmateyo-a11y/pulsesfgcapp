@@ -400,7 +400,7 @@ export function simulateRace(s: Season, race: Race, round: number, c: Conditions
     const stopCount = sprint ? 0 : twoStops ? 2 : 1;
     const firstStop = Math.round(laps * (twoStops ? 0.29 : 0.44) + jitter(2.5));
     const stops = stopCount === 2 ? [clamp(firstStop, 3, laps - 3), clamp(Math.round(laps * 0.65 + jitter(2)), firstStop + 3, laps - 2)] : stopCount === 1 ? [clamp(firstStop, 3, laps - 2)] : [];
-    return { id: f.driverId, grid: gi + 1, startTyre: compound, d, t, elapsed: gi * 0.27 + jitter(0.5) * randomScale - (d.starts - 80) * 0.01, age: 0, compound, stops, pits: 0, retired: false, retireLap, reason, done: 0, led: 0, bestLap: Infinity,
+    return { id: f.driverId, grid: gi + 1, dnfLap: 0, runPos: 0, startTyre: compound, d, t, elapsed: gi * 0.27 + jitter(0.5) * randomScale - (d.starts - 80) * 0.01, age: 0, compound, stops, pits: 0, retired: false, retireLap, reason, done: 0, led: 0, bestLap: Infinity,
       pace: paceLoss(s, f.driverId, f.teamId, round, c, st, "race") + (form.teams[f.teamId] ?? 0) + (form.setup[f.teamId] ?? 0) * 0.35 + (form.drivers[f.driverId] ?? 0) + jitter(0.45) * randomScale };
   });
   let order = [...cars];
@@ -420,7 +420,7 @@ export function simulateRace(s: Season, race: Race, round: number, c: Conditions
     const times = new Map<string, { free: number; tyre: number; pit: boolean }>();
     previous.forEach((car, i) => {
       if (car.retireLap === lap) {
-        car.retired = true; outOrder.push(car); incidents.push(`${car.id}:${car.reason}:${lap}`);
+        car.retired = true; car.dnfLap = lap; car.runPos = i + 1; outOrder.push(car); incidents.push(`${car.id}:${car.reason}:${lap}`);
         events.push({ type: "retire", lap, id: car.id, reason: car.reason ?? "Retired", driverError: !!car.reason && DRIVER_ERR.includes(car.reason) });
         return;
       }
@@ -495,7 +495,7 @@ export function simulateRace(s: Season, race: Race, round: number, c: Conditions
     return { driverId: car.id, grid: car.grid, laps: laps - lapped, status: "FIN", fastestLap: !sprint && fastest?.id === car.id, pointsOverride: null, lapsLed: car.led, pits: car.pits, startTyre: car.startTyre, ...flTime(car),
       time: i === 0 ? timeStr(car.elapsed) : lapped ? `+${lapped} Lap${lapped === 1 ? "" : "s"}` : `+${gap.toFixed(3)}s` };
   });
-  cars.filter((car) => car.retired).sort((a, b) => b.done - a.done || a.elapsed - b.elapsed).forEach((car) => results.push({ driverId: car.id, grid: car.grid, laps: car.done, status: "DNF", reason: car.reason, time: car.reason ?? "DNF", fastestLap: !sprint && fastest?.id === car.id, pointsOverride: null, lapsLed: car.led, pits: car.pits, startTyre: car.startTyre, ...flTime(car) }));
+  cars.filter((car) => car.retired).sort((a, b) => b.done - a.done || a.elapsed - b.elapsed).forEach((car) => results.push({ driverId: car.id, grid: car.grid, laps: car.done, status: "DNF", reason: car.reason, time: car.reason ?? "DNF", fastestLap: !sprint && fastest?.id === car.id, pointsOverride: null, lapsLed: car.led, pits: car.pits, startTyre: car.startTyre, dnfLap: car.dnfLap, runPos: car.runPos, ...flTime(car) }));
   return { results, safetyCars, incidents, diagnostics: { overtakes, vscs, laps: samples }, replay: { laps, baseLap: c.baseLap, sprint, frames, events } };
 }
 
