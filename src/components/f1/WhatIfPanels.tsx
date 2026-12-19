@@ -4,7 +4,7 @@ import { useStudio } from "@/lib/f1/store";
 import { Flag } from "@/components/f1/bits";
 import {
   CAUSE_LABEL, DNF_CAUSES, addEdit, clearRestores, fixDriverLuck, raceDrivers, restoreTarget, setRestorePlace, setRestored, toggleCause,
-  type DnfRow, type LedgerRow, type LuckRow, type SystemRow, type Title,
+  type DnfRow, type LedgerRow, type LuckRow, type SystemRow, type Title, type TitleRace,
 } from "@/lib/f1/whatif";
 import { isRaceDone } from "@/lib/f1/compute";
 import type { DnfCause, Scenario, Season } from "@/lib/f1/types";
@@ -207,6 +207,49 @@ export function SystemsTab({ rows, current, edit }: { rows: SystemRow[]; current
         <tbody>{rows.map((r) => { const key = r.name === "Season's own" ? "" : r.name; const active = key === current; return (
           <tr key={r.name} className={active ? "bg-primary/10" : ""}><td className="font-semibold">{r.name}</td><td>{name(r.champion ?? "")}{r.champion !== rows[0].champion && <span className="ml-2 rounded bg-gold px-1.5 py-0.5 text-[10px] font-black uppercase text-black">Different</span>}</td><td className="r num">{r.margin}</td>
             <td className="r"><button className="btn btn-sm btn-ghost" disabled={active} onClick={() => edit((x) => { x.preset = key; })}>{active ? "In use" : "Use"}</button></td></tr>); })}</tbody>
+      </table></div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ the title race
+
+const LINE = ["#e8002d", "#38bdf8", "#facc15", "#a78bfa"];
+
+export function TitleRaceTab({ race }: { race: TitleRace }) {
+  const name = useNames();
+  const n = race.rounds.length;
+  if (!n) return <p className="text-sm text-muted-foreground">Finish a race to see the title fight.</p>;
+  const W = 760, H = 300, L = 40, R = 14, T = 12, B = 26;
+  const max = Math.max(1, ...race.contenders.flatMap((id) => [...race.real[id], ...race.alt[id]]));
+  const x = (i: number) => L + (n === 1 ? (W - L - R) / 2 : (i / (n - 1)) * (W - L - R));
+  const y = (v: number) => T + (1 - v / max) * (H - T - B);
+  const path = (vals: number[]) => vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const last = n - 1, lead = (arr: (string | null)[]) => arr[last];
+  const gap = (series: Record<string, number[]>) => { const f = race.contenders.map((id) => ({ id, p: series[id][last] })).sort((a, b) => b.p - a.p); return { leader: f[0]?.id, by: f[0] && f[1] ? f[0].p - f[1].p : 0 }; };
+  const a = gap(race.alt), r = gap(race.real);
+  return (
+    <div className="grid gap-3">
+      <p className="text-sm text-muted-foreground">
+        After round {race.rounds[last].round}: <b className="text-foreground">{name(lead(race.altLeader) ?? "")}</b> leads the scenario by {a.by} pts (real season: <b className="text-foreground">{name(lead(race.realLeader) ?? "")}</b> by {r.by}).{" "}
+        {race.divergent.length === 0 ? "The championship leader is the same after every round." : `The scenario has a different leader after ${race.divergent.length} of ${n} rounds.`}
+        {race.leadChanges.length > 0 && ` The scenario's lead changes hands after round${race.leadChanges.length > 1 ? "s" : ""} ${race.leadChanges.join(", ")}${race.divergent.length === 0 ? " (the same happened in the real season)" : ""}.`}
+      </p>
+      <div className="panel overflow-x-auto p-3">
+        <svg viewBox={`0 0 ${W} ${H}`} className="min-w-[560px] w-full" role="img" aria-label="Championship points after each round, real season dashed and scenario solid">
+          {[0, 0.25, 0.5, 0.75, 1].map((f) => <g key={f}><line x1={L} x2={W - R} y1={y(max * f)} y2={y(max * f)} stroke="currentColor" opacity={0.12} /><text x={L - 6} y={y(max * f) + 3} textAnchor="end" fontSize={9} fill="currentColor" opacity={0.6}>{Math.round(max * f)}</text></g>)}
+          {race.divergent.map((rd) => { const i = race.rounds.findIndex((q) => q.round === rd); return <rect key={rd} x={x(i) - (W - L - R) / Math.max(1, n - 1) / 2} y={T} width={(W - L - R) / Math.max(1, n - 1)} height={H - T - B} fill="#facc15" opacity={0.06} />; })}
+          {race.rounds.map((q, i) => (n <= 14 || i % 2 === 0) && <text key={q.round} x={x(i)} y={H - 8} textAnchor="middle" fontSize={9} fill="currentColor" opacity={0.6}>{q.round}</text>)}
+          {race.contenders.map((id, k) => <g key={id}><path d={path(race.real[id])} fill="none" stroke={LINE[k % LINE.length]} strokeWidth={1.5} strokeDasharray="4 3" opacity={0.7} /><path d={path(race.alt[id])} fill="none" stroke={LINE[k % LINE.length]} strokeWidth={2.4} /></g>)}
+        </svg>
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+          {race.contenders.map((id, k) => <span key={id} className="inline-flex items-center gap-1"><span className="inline-block h-0.5 w-4" style={{ background: LINE[k % LINE.length] }} />{name(id)} <span className="num text-muted-foreground">{race.alt[id][last]} (real {race.real[id][last]})</span></span>)}
+          <span className="text-muted-foreground">Solid = scenario · dashed = real season · shaded = a different leader</span>
+        </div>
+      </div>
+      <div className="panel overflow-x-auto"><table className="data-table w-full text-sm" aria-label="Leader after each round">
+        <thead><tr><th>Round</th><th>Real leader</th><th>Scenario leader</th></tr></thead>
+        <tbody>{race.rounds.map((q, i) => <tr key={q.round} className={race.altLeader[i] !== race.realLeader[i] ? "bg-gold/10" : ""}><td className="num">{String(q.round).padStart(2, "0")} · {q.name}</td><td>{name(race.realLeader[i] ?? "")}</td><td className="font-semibold">{name(race.altLeader[i] ?? "")}{race.leadChanges.includes(q.round) && <span className="ml-2 text-[10px] font-black uppercase text-gold">Lead changes</span>}</td></tr>)}</tbody>
       </table></div>
     </div>
   );
