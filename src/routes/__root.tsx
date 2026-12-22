@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useStudio } from "../lib/f1/store";
-import { applyPalette, applyTheme, readPalette, readTheme } from "../lib/theme";
+import { applyMetro, applyPalette, applyTheme, readMetro, readPalette, readTheme } from "../lib/theme";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -114,7 +114,7 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en" className="dark" data-theme="modern" suppressHydrationWarning>
       <head>
         <HeadContent />
-        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("f1-studio-theme");if(t){document.documentElement.dataset.theme=t;if(t==="aero"||t==="flat")document.documentElement.classList.remove("dark")}var p=localStorage.getItem("f1-studio-palette");if(p&&p!=="default")document.documentElement.dataset.palette=p}catch(e){}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `try{var d=document.documentElement,t=localStorage.getItem("f1-studio-theme");if(t){d.dataset.theme=t;if(t==="aero"||t==="flat"||t==="metro")d.classList.remove("dark")}var m=localStorage.getItem("f1-studio-metro");if(m)d.dataset.metro=m;var p=localStorage.getItem("f1-studio-palette");if(p&&p!=="default"&&t!=="metro")d.dataset.palette=p}catch(e){}` }} />
       </head>
       <body>
         {children}
@@ -140,6 +140,7 @@ function RootComponent() {
 function HydrationGate({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
+    applyMetro(readMetro(), false);
     applyTheme(readTheme(), false);
     applyPalette(readPalette(), false);
     Promise.resolve(useStudio.persist.rehydrate()).then(() => { try { useStudio.getState().repair(); } catch { /* keep loading */ } setReady(true); });
