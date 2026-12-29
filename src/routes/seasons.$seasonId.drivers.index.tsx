@@ -3,10 +3,11 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { useStudio } from "@/lib/f1/store";
-import { PageTitle, TeamTag, Empty } from "@/components/f1/bits";
+import { TeamBadge, PageTitle, Empty } from "@/components/f1/bits";
 import { Flag } from "@/components/f1/bits";
 import { flag, uid } from "@/lib/f1/format";
 import { seasonTeamIds, teamOf } from "@/lib/f1/compute";
+import { teamVars } from "@/lib/f1/teamIdentity";
 
 export const Route = createFileRoute("/seasons/$seasonId/drivers/")({
   head: () => ({ meta: [{ title: "Drivers — F1 Season Studio" }, { name: "description", content: "Season driver lineup and driver database." }, { property: "og:title", content: "Drivers — F1 Season Studio" }, { property: "og:description", content: "Season driver lineup and driver database." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -56,26 +57,32 @@ function Drivers() {
       <QuickAdd seasonId={seasonId} />
 
       {season.entries.length === 0 ? <Empty>No drivers in this season yet.</Empty> : (
-        <div className="panel overflow-x-auto">
-          <table className="data-table">
-            <thead><tr><th>No.</th><th>Driver</th><th>Code</th><th>Starting team</th><th>Current team</th><th className="r">Starts</th><th className="r">Wins</th><th className="r">Pts</th><th></th></tr></thead>
-            <tbody>{season.entries.map((e, i) => {
-              const d = drivers[e.driverId];
-              const st = stats.drivers[e.driverId];
-              return (
-                <tr key={e.driverId}>
-                  <td className="num">{e.number ?? d?.number}</td>
-                  <td><Link to="/seasons/$seasonId/drivers/$driverId" params={{ seasonId, driverId: e.driverId }} className="hover:text-primary"><Flag code={d?.nationality ?? ""} /> {d?.name}</Link></td>
-                  <td className="num text-muted-foreground">{d?.code}</td>
-                  <td><select className="cell-input" value={e.teamId ?? ""} onChange={(ev) => update((s) => (s.entries[i].teamId = ev.target.value || null))}>
-                    <option value="">—</option>{tIds.map((t) => <option key={t} value={t}>{teams[t]?.constructor}</option>)}</select></td>
-                  <td><TeamTag teamId={teamOf(season, e.driverId, last)} /></td>
-                  <td className="r num">{st?.starts ?? 0}</td><td className="r num">{st?.wins ?? 0}</td><td className="r num font-bold">{st?.points ?? 0}</td>
-                  <td className="r"><button className="btn btn-ghost btn-sm btn-danger" onClick={() => confirm(`Remove ${d?.name} from this season? Their results stay in races.`) && update((s) => s.entries.splice(i, 1))}><Trash2 size={12} /></button></td>
-                </tr>
-              );
-            })}</tbody>
-          </table>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {season.entries.map((e, i) => {
+            const d = drivers[e.driverId];
+            const st = stats.drivers[e.driverId];
+            const nowId = teamOf(season, e.driverId, last);
+            const team = nowId ? teams[nowId] : undefined;
+            return (
+              <article key={e.driverId} className="team-card grid content-start gap-3 p-4" style={teamVars(team)} aria-label={d?.name}>
+                <div className="flex items-start gap-3">
+                  <div className="driver-number w-16 shrink-0 text-4xl" aria-label={`Number ${e.number ?? d?.number}`}>{e.number ?? d?.number}</div>
+                  <div className="min-w-0 flex-1">
+                    <Link to="/seasons/$seasonId/drivers/$driverId" params={{ seasonId, driverId: e.driverId }} className="font-display block text-lg uppercase leading-tight">{d?.name}</Link>
+                    <div className="text-xs text-muted-foreground"><Flag code={d?.nationality ?? ""} /> <span className="num">{d?.code}</span> · {team?.constructor ?? "No team"}</div>
+                  </div>
+                  <TeamBadge team={team} size={34} />
+                </div>
+                <label className="grid gap-1"><span className="stat-label">Starting team</span>
+                  <select className="field" aria-label={`Starting team for ${d?.name}`} value={e.teamId ?? ""} onChange={(ev) => update((s) => (s.entries[i].teamId = ev.target.value || null))}>
+                    <option value="">—</option>{tIds.map((t) => <option key={t} value={t}>{teams[t]?.constructor}</option>)}</select></label>
+                <div className="flex items-end gap-5 border-t pt-2">
+                  {([["Starts", st?.starts ?? 0], ["Wins", st?.wins ?? 0], ["Points", st?.points ?? 0]] as const).map(([l, v]) => <div key={l}><div className="stat-label">{l}</div><div className="num text-xl font-bold">{v}</div></div>)}
+                  <button className="btn btn-ghost btn-sm btn-danger ml-auto" aria-label={`Remove ${d?.name}`} onClick={() => confirm(`Remove ${d?.name} from this season? Their results stay in races.`) && update((s) => s.entries.splice(i, 1))}><Trash2 size={14} /></button>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
     </div>

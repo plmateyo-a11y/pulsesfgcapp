@@ -4,7 +4,8 @@ import { ChevronLeft } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { useStudio } from "@/lib/f1/store";
 import { DriverLink, ResultCell, Empty } from "@/components/f1/bits";
-import { Flag } from "@/components/f1/bits";
+import { Flag, TeamBadge } from "@/components/f1/bits";
+import { teamVars } from "@/lib/f1/teamIdentity";
 import { flag, fmt1, pad2 } from "@/lib/f1/format";
 import { teamCareer } from "@/lib/f1/career";
 import type { Team } from "@/lib/f1/types";
@@ -29,8 +30,8 @@ function TeamProfile() {
   return (
     <div>
       <Link to="/seasons/$seasonId/teams" params={{ seasonId }} className="mb-2 inline-flex items-center text-xs text-muted-foreground hover:text-foreground"><ChevronLeft size={14} /> Teams</Link>
-      <div className="flex flex-wrap items-end gap-6 border-b pb-5">
-        <span className="h-16 w-2" style={{ background: t.color }} />
+      <div className="team-hero flex flex-wrap items-center gap-6 p-5" style={teamVars(t)}>
+        <TeamBadge team={t} size={64} />
         <div>
           <div className="text-sm text-muted-foreground"><Flag code={t.nationality} /> {t.name}</div>
           <input className="cell-input font-display text-4xl font-bold uppercase" value={t.constructor} onChange={(e) => set({ constructor: e.target.value })} />
@@ -48,8 +49,8 @@ function TeamProfile() {
               <label key={k} className="flex items-center justify-between gap-2"><span className="text-muted-foreground">{l}</span>
                 <input className="cell-input w-40 text-right" value={t[k]} onChange={(e) => set({ [k]: e.target.value })} /></label>))}
             <label className="flex items-center justify-between"><span className="text-muted-foreground">Logo</span>
-              <input type="file" accept="image/*" className="w-40 text-xs" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => set({ logo: r.result as string }); r.readAsDataURL(f); }} /></label>
-            {t.logo && <img src={t.logo} alt="" className="h-12 object-contain" />}
+              <input type="file" accept="image/*" className="w-40 text-xs" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; if (f.size > 300_000) return alert("Choose a logo smaller than 300 KB."); const r = new FileReader(); r.onload = () => set({ logo: r.result as string }); r.readAsDataURL(f); }} /></label>
+            {t.logo && <><img src={t.logo} alt="" className="h-12 object-contain" /><button className="btn btn-ghost btn-sm justify-self-start" onClick={() => set({ logo: "" })}>Remove logo</button></>}
           </div>
           <div className="panel p-3 text-sm">
             <div className="eyebrow mb-2">All-time (studio)</div>

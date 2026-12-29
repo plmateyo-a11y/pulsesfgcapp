@@ -3,7 +3,8 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { useStudio } from "@/lib/f1/store";
-import { PageTitle, DriverLink, Empty } from "@/components/f1/bits";
+import { PageTitle, DriverLink, Empty, TeamBadge } from "@/components/f1/bits";
+import { teamVars } from "@/lib/f1/teamIdentity";
 import { Flag } from "@/components/f1/bits";
 import { flag, uid } from "@/lib/f1/format";
 import { lineup, seasonTeamIds } from "@/lib/f1/compute";
@@ -53,23 +54,32 @@ function Teams() {
         <button className="btn btn-primary" onClick={add}><Plus size={14} /> Add to season</button>
       </div>
       {tIds.length === 0 ? <Empty>No teams yet.</Empty> : (
-        <div className="panel overflow-x-auto">
-          <table className="data-table">
-            <thead><tr><th>Constructor</th><th>Engine</th><th>Current drivers</th><th className="r">Wins</th><th className="r">Podiums</th><th className="r">Pts</th><th></th></tr></thead>
-            <tbody>{tIds.map((id) => {
-              const t = teams[id];
-              const st = stats.teams[id];
-              return (
-                <tr key={id}>
-                  <td><Link to="/seasons/$seasonId/teams/$teamId" params={{ seasonId, teamId: id }} className="hover:text-primary"><span className="team-bar mr-2" style={{ background: t?.color }} /><Flag code={t?.nationality ?? ""} /> {t?.constructor}</Link></td>
-                  <td className="text-muted-foreground">{t?.engine}</td>
-                  <td className="space-x-3">{current.filter((c) => c.teamId === id).map((c) => <DriverLink key={c.driverId} seasonId={seasonId} driverId={c.driverId} />)}</td>
-                  <td className="r num">{st?.wins ?? 0}</td><td className="r num">{st?.podiums ?? 0}</td><td className="r num font-bold">{st?.points ?? 0}</td>
-                  <td className="r"><button className="btn btn-ghost btn-sm btn-danger" onClick={() => confirm(`Remove ${t?.constructor} from this season?`) && update((s) => { s.teamIds = s.teamIds.filter((x) => x !== id); s.entries.forEach((e) => { if (e.teamId === id) e.teamId = null; }); })}><Trash2 size={12} /></button></td>
-                </tr>
-              );
-            })}</tbody>
-          </table>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {tIds.map((id) => {
+            const t = teams[id];
+            const st = stats.teams[id];
+            const pos = stats.teamStandings.findIndex((x) => x.id === id) + 1;
+            return (
+              <article key={id} className="team-card grid content-start gap-3 p-4" style={teamVars(t)} aria-label={t?.constructor}>
+                <div className="flex items-start gap-3">
+                  <TeamBadge team={t} />
+                  <div className="min-w-0 flex-1">
+                    <Link to="/seasons/$seasonId/teams/$teamId" params={{ seasonId, teamId: id }} className="font-display block truncate text-xl uppercase leading-tight">{t?.constructor}</Link>
+                    <div className="truncate text-xs text-muted-foreground"><Flag code={t?.nationality ?? ""} /> {t?.engine || "Engine not set"}</div>
+                  </div>
+                  {pos > 0 && <div className="font-display text-2xl" title="Constructors' position">P{pos}</div>}
+                </div>
+                <div className="grid gap-0.5 border-t pt-2 text-sm font-semibold">
+                  {current.filter((c) => c.teamId === id).map((c) => <DriverLink key={c.driverId} seasonId={seasonId} driverId={c.driverId} />)}
+                  {!current.some((c) => c.teamId === id) && <span className="font-normal text-muted-foreground">No drivers signed yet</span>}
+                </div>
+                <div className="flex items-end gap-5 border-t pt-2">
+                  {([["Points", st?.points ?? 0], ["Wins", st?.wins ?? 0], ["Podiums", st?.podiums ?? 0]] as const).map(([l, v]) => <div key={l}><div className="stat-label">{l}</div><div className="num text-xl font-bold">{v}</div></div>)}
+                  <button className="btn btn-ghost btn-sm btn-danger ml-auto" aria-label={`Remove ${t?.constructor}`} onClick={() => confirm(`Remove ${t?.constructor} from this season?`) && update((s) => { s.teamIds = s.teamIds.filter((x) => x !== id); s.entries.forEach((e) => { if (e.teamId === id) e.teamId = null; }); })}><Trash2 size={14} /></button>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
     </div>
