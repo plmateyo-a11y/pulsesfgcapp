@@ -1,7 +1,6 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { Activity, Briefcase, GitBranch, Dices, BarChart3, CalendarDays, Flag, Image, LayoutGrid, Repeat, Settings, Shield, Trophy, Users, ChevronLeft, UserRound } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
-import { teamVars } from "@/lib/f1/teamIdentity";
 
 export const Route = createFileRoute("/seasons/$seasonId")({
   head: () => ({
@@ -71,13 +70,13 @@ function SeasonLayout() {
         </nav>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="glass-bar season-header top-0 z-10 sm:sticky flex flex-wrap items-end gap-x-10 gap-y-3 border-b px-4 py-4 sm:px-6" style={teamVars(cl ? teams[cl.id] : undefined)} data-leader={cl ? "true" : undefined}>
+        <header className="glass-bar sticky top-0 z-10 flex flex-wrap items-end gap-x-10 gap-y-3 border-b px-4 py-4 sm:px-6">
           <div>
             <div className="font-display text-5xl font-black leading-none">{season.year}</div>
             {season.name && <div className="mt-1 text-sm text-muted-foreground">{season.name}</div>}
           </div>
-          <Stat label="Drivers' leader" value={dl ? drivers[dl.id]?.name : "—"} sub={dl ? `${dl.points} pts` : ""} team={dl ? teams[dl.teamIds.at(-1) ?? ""] : undefined} />
-          <Stat label="Constructors' leader" value={cl ? teams[cl.id]?.constructor : "—"} sub={cl ? `${cl.points} pts` : ""} team={cl ? teams[cl.id] : undefined} />
+          <Stat label="Drivers' leader" value={dl ? drivers[dl.id]?.name : "—"} sub={dl ? `${dl.points} pts` : ""} />
+          <Stat label="Constructors' leader" value={cl ? teams[cl.id]?.constructor : "—"} sub={cl ? `${cl.points} pts` : ""} />
           <div className="min-w-40">
             <div className="eyebrow">Season progress</div>
             <div className="num text-lg">{stats.completed} / {stats.total} races</div>
@@ -90,11 +89,11 @@ function SeasonLayout() {
   );
 }
 
-function Stat({ label, value, sub, team }: { label: string; value?: string; sub?: string; team?: { color: string } }) {
+function Stat({ label, value, sub }: { label: string; value?: string; sub?: string }) {
   return (
     <div>
       <div className="eyebrow">{label}</div>
-      <div className="flex items-center gap-2 text-lg font-semibold">{team && <span className="team-bar" style={{ background: team.color, height: "1.2rem" }} />}{value ?? "—"} <span className="num text-sm text-gold">{sub}</span></div>
+      <div className="text-lg font-semibold">{value ?? "—"} <span className="num text-sm text-gold">{sub}</span></div>
     </div>
   );
 }

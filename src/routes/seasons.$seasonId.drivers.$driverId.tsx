@@ -1,9 +1,7 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { useSeasonData } from "@/lib/f1/hooks";
-import { Empty, Flag, TeamBadge } from "@/components/f1/bits";
-import { teamOf } from "@/lib/f1/compute";
-import { teamVars } from "@/lib/f1/teamIdentity";
+import { Empty, Flag } from "@/components/f1/bits";
 import { formLabel } from "@/lib/f1/sim";
 import type { Driver } from "@/lib/f1/types";
 
@@ -14,23 +12,20 @@ export const Route = createFileRoute("/seasons/$seasonId/drivers/$driverId")({
 
 function DriverProfileLayout() {
   const { seasonId, driverId } = Route.useParams();
-  const { season, stats, drivers, teams, update } = useSeasonData(seasonId);
+  const { season, stats, drivers, update } = useSeasonData(seasonId);
   const d = drivers[driverId];
   if (!season || !stats || !d) return <Empty>Driver not found.</Empty>;
   const st = stats.drivers[driverId];
   const pos = stats.driverStandings.findIndex((x) => x.id === driverId) + 1;
   const set = (patch: Partial<Driver>) => useSeasonDataUpdate(update, d, patch);
 
-  const teamId = teamOf(season, driverId, Math.max(season.races.length, 1));
-  const team = teamId ? teams[teamId] : undefined;
-
   return (
     <div>
       <Link to="/seasons/$seasonId/drivers" params={{ seasonId }} className="mb-2 inline-flex items-center text-xs text-muted-foreground hover:text-foreground"><ChevronLeft size={14} /> Drivers</Link>
-      <div className="team-hero flex flex-wrap items-end gap-6 p-5" style={teamVars(team)}>
-        <div className="driver-number text-7xl">{d.number}</div>
+      <div className="flex flex-wrap items-end gap-6 border-b pb-5">
+        <div className="font-display text-7xl font-black leading-none text-muted-foreground">{d.number}</div>
         <div>
-          <div className="flex items-center gap-3 text-3xl"><Flag code={d.nationality} />{team && <><TeamBadge team={team} size={28} /><span className="text-sm font-semibold">{team.constructor}</span></>}</div>
+          <div className="text-3xl"><Flag code={d.nationality} /></div>
           <div className="eyebrow mt-1">Form: <span className="text-foreground">{formLabel(season.ratings?.form[driverId])}</span></div>
           <input aria-label="Driver name" className="cell-input font-display text-4xl font-bold uppercase" value={d.name} onChange={(e) => set({ name: e.target.value })} />
         </div>

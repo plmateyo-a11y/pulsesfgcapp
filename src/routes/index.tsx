@@ -3,7 +3,6 @@ import { useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Copy, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useStudio } from "@/lib/f1/store";
-import { teamVars } from "@/lib/f1/teamIdentity";
 import { computeSeason } from "@/lib/f1/compute";
 import { ERA_TEMPLATES, POINTS_PRESETS, presetForYear } from "@/lib/f1/points";
 import { build2006 } from "@/lib/f1/seed";
@@ -63,7 +62,7 @@ function Dashboard() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
-      <header className="page-title flex flex-wrap items-end justify-between gap-6 !pb-6">
+      <header className="flex flex-wrap items-end justify-between gap-6 border-b pb-6">
         <div>
           <div className="mb-3 flex items-center gap-2">
             <span className="h-4 w-1 bg-primary" />
@@ -112,7 +111,7 @@ function SeasonCard({ season }: { season: Season }) {
   const cChamp = st.teamStandings[0];
   const done = st.completed > 0;
   return (
-    <div className="panel season-card fade-in flex flex-col p-5 transition-colors hover:border-input" style={done && champ ? teamVars(teams[champ.teamIds.at(-1) ?? ""]) : undefined}>
+    <div className="panel season-card fade-in flex flex-col p-5 transition-colors hover:border-input">
       <div className="flex items-start justify-between">
         <div>
           <div className="font-display text-5xl font-black leading-none">{season.year}</div>
