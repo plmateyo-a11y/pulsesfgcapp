@@ -1,4 +1,4 @@
-import f1FontUrl from "@/assets/fonts/Formula1-Bold.ttf";
+import f1FontAsset from "@/assets/F1-Bold.ttf.asset.json";
 import type { Status } from "./types";
 
 export function flag(code: string): string {
@@ -34,8 +34,8 @@ function addViewBox(svg: string): string {
 let fontCss: Promise<string> | null = null;
 /** Google Fonts CSS with font files inlined as data URLs, for embedding in exported graphics. */
 export const F1_FONT = "Formula1 Bold";
-export const F1_FONT_URL = f1FontUrl;
-export const F1_FONT_CSS = `@font-face{font-family:"${F1_FONT}";src:url(${f1FontUrl}) format("truetype");font-weight:100 900;font-display:swap;}`;
+export const F1_FONT_URL = f1FontAsset.url;
+export const F1_FONT_CSS = `@font-face{font-family:"${F1_FONT}";src:url(${f1FontAsset.url}) format("truetype");font-weight:100 900;font-display:swap;}`;
 export function embeddedFontCss(): Promise<string> {
   fontCss ??= (async () => {
     const href = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].find((l) => l.href.includes("fonts.googleapis.com"))?.href;
