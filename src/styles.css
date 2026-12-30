@@ -1,6 +1,9 @@
+
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+
+@font-face { font-family: "Formula1"; src: url("./assets/fonts/Formula1-Bold.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
 
 @custom-variant dark (&:is(.dark *));
 
@@ -10,8 +13,8 @@
   --radius-lg: calc(var(--radius) + 1px);
   --radius-xl: calc(var(--radius) + 2px);
   --font-sans: "Titillium Web", system-ui, sans-serif;
-  --font-display: "Barlow Condensed", "Titillium Web", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Formula1", "Titillium Web", "Barlow Condensed", sans-serif;
+  --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -45,10 +48,10 @@
 
 :root {
   --radius: 0.6rem;
-  --glass: oklch(0.25 0.013 220 / 0.38);
-  --glass-strong: oklch(0.25 0.012 220 / 0.6);
-  --glass-border: oklch(0.87 0.025 210 / 0.2);
-  --glass-highlight: oklch(1 0 0 / 0.14);
+  --glass: #1a1a24;
+  --glass-strong: #15151e;
+  --glass-border: #2d2d3a;
+  --glass-highlight: oklch(1 0 0 / 0.05);
   --glass-shade: oklch(0 0 0 / 0.3);
   --teal: oklch(0.79 0.12 180);
   --ice: oklch(0.8 0.08 235);
@@ -56,27 +59,27 @@
   --shadow-soft: 0 18px 38px -16px oklch(0 0 0 / 0.75), 0 3px 6px -2px oklch(0 0 0 / 0.45), 0 1px 0 var(--glass-highlight) inset, 0 -1px 0 var(--glass-shade) inset;
   --shadow-control: 0 3px 5px oklch(0 0 0 / 0.24), 0 1px 0 var(--glass-highlight) inset;
   --shadow-glow: 0 6px 20px -6px color-mix(in oklab, var(--primary) 55%, transparent);
-  --background: oklch(0.17 0.012 220);
-  --foreground: oklch(0.96 0.003 285);
-  --card: oklch(0.165 0.008 285);
+  --background: #0f0f14;
+  --foreground: #f4f3f1;
+  --card: #1a1a24;
   --card-foreground: var(--foreground);
-  --popover: oklch(0.18 0.008 285);
+  --popover: #1a1a24;
   --popover-foreground: var(--foreground);
-  --panel: oklch(0.165 0.008 285);
-  --panel-2: oklch(0.2 0.008 285);
-  --primary: oklch(0.6 0.23 27);
-  --primary-foreground: oklch(0.98 0 0);
-  --secondary: oklch(0.22 0.008 285);
+  --panel: #1a1a24;
+  --panel-2: #22222e;
+  --primary: #e10600;
+  --primary-foreground: #ffffff;
+  --secondary: #262633;
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.21 0.008 285);
-  --muted-foreground: oklch(0.73 0.016 220);
-  --accent: oklch(0.29 0.035 190);
+  --muted: #22222e;
+  --muted-foreground: #a3a3b3;
+  --accent: #2a2a38;
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.62 0.22 25);
   --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.26 0.008 285);
-  --input: oklch(0.3 0.008 285);
-  --ring: oklch(0.6 0.23 27);
+  --border: #2d2d3a;
+  --input: #3a3a4a;
+  --ring: #e10600;
   --gold: oklch(0.86 0.17 92);
   --silver: oklch(0.82 0.01 260);
   --bronze: oklch(0.7 0.13 55);
@@ -229,6 +232,12 @@ html.theme-switching, html.theme-switching * { transition: background-color 350m
   .tp-flat .tp-side, .tp-flat .tp-row { background: #ffffff; border: 1px solid #ddd; border-radius: 0; }
   .tp-flat .tp-orb { display: none; }
   .tp-flat .tp-btn, .tp-flat .tp-bar { border-radius: 0; }
+  .tp-metro { background: linear-gradient(180deg, color-mix(in oklab, var(--tp-vivid, #05a3e9) 20%, #fff), #f4f7fa 62%) !important; }
+  .tp-metro .tp-side, .tp-metro .tp-row { background: #ffffff; border: 1px solid #dfe5ea; border-radius: 0; }
+  .tp-metro .tp-side { border-top: 3px solid var(--tp-vivid, #05a3e9); }
+  .tp-metro .tp-btn { border-radius: 0; box-shadow: inset 0 1px 0 #ffffff66, inset 0 -2px 0 #0000001f; }
+  .tp-metro .tp-bar { border-radius: 0; }
+  .tp-metro .tp-orb { background: var(--tp-vivid, #05a3e9) !important; opacity: 0.35; filter: none; }
   .tp-depth .tp-side, .tp-depth .tp-row { background: linear-gradient(180deg, #2c3146, #22263a); box-shadow: 0 4px 0 #0e1018, 0 8px 14px #0008; }
   .tp-depth .tp-btn { box-shadow: 0 4px 0 #a8461a; }
 }
@@ -373,6 +382,62 @@ html[data-theme="depth"] .season-card:hover { transform: perspective(800px) rota
 html[data-theme="depth"] .data-table th { color: var(--primary); }
 
 /* ---------- Colour palettes (accent overrides, any theme) ---------- */
+/* ---------- Frutiger Metro: flat colour tiles, Segoe/Frutiger-style type, a hint of 2000s gloss ---------- */
+/* --metro is the safe tone (white text on it passes WCAG AA); --metro-vivid paints edges, gloss and decoration. */
+html[data-theme="metro"] {
+  color-scheme: light;
+  --font-sans: "Segoe UI", "Frutiger", "Frutiger LT Std", "Myriad Pro", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-display: "Segoe UI Light", "Segoe UI", "Frutiger", "Helvetica Neue", Arial, sans-serif;
+  --radius: 0.15rem;
+  --metro: oklch(0.55 0.16 248);
+  --metro-vivid: oklch(0.68 0.15 238);
+  --background: oklch(0.972 0.004 240); --foreground: oklch(0.24 0.012 250);
+  --card: oklch(1 0 0); --popover: oklch(1 0 0); --popover-foreground: var(--foreground); --card-foreground: var(--foreground);
+  --panel: oklch(1 0 0); --panel-2: oklch(0.965 0.004 240);
+  --primary: var(--metro); --primary-foreground: oklch(1 0 0); --ring: var(--metro);
+  --secondary: oklch(0.955 0.005 240); --secondary-foreground: var(--foreground);
+  --muted: oklch(0.94 0.005 240); --muted-foreground: oklch(0.46 0.012 250);
+  --accent: color-mix(in oklab, var(--metro-vivid) 16%, white); --accent-foreground: var(--foreground);
+  --border: oklch(0.88 0.006 240); --input: oklch(0.8 0.01 240);
+  --gold: oklch(0.6 0.15 75); --silver: oklch(0.55 0.01 250); --bronze: oklch(0.55 0.12 50);
+  --points: oklch(0.5 0.14 150); --teal: var(--metro); --ice: oklch(0.45 0.1 250);
+  --dns: oklch(0.48 0.12 255); --dsq: oklch(0.52 0.18 330); --destructive: oklch(0.55 0.22 27);
+  --glass: oklch(1 0 0); --glass-strong: oklch(1 0 0); --glass-border: oklch(0.88 0.006 240);
+  --glass-highlight: oklch(1 0 0 / 0.9); --glass-shade: transparent;
+  --surface-sheen: linear-gradient(180deg, oklch(1 0 0 / 0.9), oklch(1 0 0 / 0) 60%);
+  --shadow-soft: 0 1px 2px oklch(0.3 0.02 250 / 0.08), 0 8px 18px -12px oklch(0.3 0.02 250 / 0.3);
+  --shadow-control: 0 1px 0 oklch(1 0 0 / 0.8) inset, 0 1px 2px oklch(0.3 0.02 250 / 0.18);
+  --shadow-glow: 0 8px 18px -10px var(--metro);
+}
+html[data-theme="metro"][data-metro="orange"] { --metro: oklch(0.58 0.17 48); --metro-vivid: oklch(0.76 0.17 58); }
+html[data-theme="metro"][data-metro="blue"] { --metro: oklch(0.55 0.16 248); --metro-vivid: oklch(0.68 0.15 238); }
+html[data-theme="metro"][data-metro="green"] { --metro: oklch(0.54 0.14 148); --metro-vivid: oklch(0.74 0.18 142); }
+html[data-theme="metro"][data-metro="teal"] { --metro: oklch(0.55 0.1 195); --metro-vivid: oklch(0.74 0.12 192); }
+html[data-theme="metro"][data-metro="magenta"] { --metro: oklch(0.53 0.21 350); --metro-vivid: oklch(0.66 0.23 350); }
+html[data-theme="metro"][data-metro="crimson"] { --metro: oklch(0.52 0.2 25); --metro-vivid: oklch(0.63 0.22 27); }
+html[data-theme="metro"] body {
+  background-color: oklch(0.972 0.004 240);
+  background-image:
+    radial-gradient(circle at 94% -6%, color-mix(in oklab, var(--metro-vivid) 34%, transparent) 0 130px, transparent 131px),
+    radial-gradient(circle at 87% 4%, color-mix(in oklab, var(--metro-vivid) 18%, transparent) 0 70px, transparent 71px),
+    linear-gradient(180deg, color-mix(in oklab, var(--metro-vivid) 17%, white) 0, color-mix(in oklab, var(--metro-vivid) 5%, white) 260px, transparent 520px);
+  background-repeat: no-repeat;
+}
+html[data-theme="metro"] .font-display { font-family: var(--font-display); font-weight: 300; text-transform: none; letter-spacing: -0.01em; }
+html[data-theme="metro"] .panel { border-radius: 2px; border-top: 3px solid var(--metro-vivid); background-image: linear-gradient(180deg, color-mix(in oklab, var(--metro-vivid) 6%, white), white 42px); }
+html[data-theme="metro"] .btn { border-radius: 2px; background: oklch(1 0 0); border-color: var(--input); color: var(--foreground); }
+html[data-theme="metro"] .btn:hover { background: var(--accent); border-color: var(--metro-vivid); }
+html[data-theme="metro"] .btn-primary { background: var(--metro); border-color: transparent; color: var(--primary-foreground); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.38), inset 0 -2px 0 oklch(0 0 0 / 0.14); text-shadow: none; }
+html[data-theme="metro"] .btn-primary:hover { background: color-mix(in oklab, var(--metro) 88%, black); border-color: transparent; }
+html[data-theme="metro"] .btn-ghost { background: transparent; border-color: transparent; color: var(--muted-foreground); box-shadow: none; }
+html[data-theme="metro"] .btn-ghost:hover { background: var(--accent); color: var(--foreground); }
+html[data-theme="metro"] .field { background: oklch(1 0 0); border-radius: 2px; border-color: var(--input); box-shadow: none; }
+html[data-theme="metro"] .field:focus { border-color: var(--metro); box-shadow: 0 0 0 2px color-mix(in oklab, var(--metro-vivid) 35%, transparent); }
+html[data-theme="metro"] .data-table th { background: color-mix(in oklab, var(--metro-vivid) 11%, white); color: var(--metro); border-bottom: 2px solid var(--metro-vivid); font-weight: 600; }
+html[data-theme="metro"] .data-table tbody tr:hover { background: color-mix(in oklab, var(--metro-vivid) 13%, white); }
+html[data-theme="metro"] .tab-link[data-status="active"] { background: var(--metro) !important; color: var(--primary-foreground) !important; box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.38), inset 0 -2px 0 oklch(0 0 0 / 0.14) !important; }
+html[data-theme="metro"] .season-card:hover { transform: translateY(-3px); box-shadow: 0 14px 24px -14px color-mix(in oklab, var(--metro) 55%, transparent); }
+
 html[data-palette="red"] { --primary: oklch(0.6 0.24 28); --ring: oklch(0.6 0.24 28); --teal: oklch(0.72 0.16 50); }
 html[data-palette="ocean"] { --primary: oklch(0.62 0.17 245); --ring: oklch(0.62 0.17 245); --teal: oklch(0.75 0.13 205); --ice: oklch(0.72 0.12 225); }
 html[data-palette="emerald"] { --primary: oklch(0.62 0.16 155); --ring: oklch(0.62 0.16 155); --teal: oklch(0.8 0.17 125); --ice: oklch(0.7 0.12 170); }
@@ -381,3 +446,89 @@ html[data-palette="violet"] { --primary: oklch(0.58 0.24 290); --ring: oklch(0.5
 html[data-palette="gold"] { --primary: oklch(0.74 0.18 62); --ring: oklch(0.74 0.18 62); --teal: oklch(0.85 0.15 90); --ice: oklch(0.75 0.12 70); }
 html[data-palette] { --primary-foreground: oklch(0.99 0 0); }
 html[data-palette="gold"] { --primary-foreground: oklch(0.2 0.03 60); }
+
+/* ===== F1 identity: headings, team colour and logos (all themes) ===== */
+.font-display { letter-spacing: -0.005em; }
+/* Page titles: a short red bar above the heading and a hairline below, like formula1.com article headers. */
+.page-title { position: relative; padding: 18px 0 14px; border-bottom: 1px solid var(--border); }
+.page-title::before { content: ""; position: absolute; top: 0; left: 0; width: 56px; height: 4px; background: var(--primary); border-radius: 0 0 3px 0; }
+.page-title h1 { line-height: 1.15; }
+.section-title { display: flex; align-items: center; gap: 0.6rem; font-family: var(--font-display); font-size: 0.95rem; text-transform: uppercase; margin-bottom: 0.6rem; }
+.section-title::before { content: ""; width: 6px; height: 1.05em; background: var(--primary); transform: skewX(-18deg); }
+.team-bar { width: 4px; border-radius: 0; transform: skewX(-18deg); }
+.team-badge { display: inline-grid; place-items: center; flex: none; font-family: var(--font-display); color: #fff; line-height: 1; background: linear-gradient(135deg, var(--tc-from), var(--tc-to)); border-bottom: 3px solid var(--tc-accent); border-radius: 9px; }
+.team-logo { display: inline-block; flex: none; }
+
+/* Gradient surfaces carry their own light-on-dark colours so they read the same in every theme. */
+.team-card, .team-hero {
+  --foreground: #ffffff; --muted-foreground: rgb(255 255 255 / 0.76); --primary: #ffffff; --primary-foreground: #14141c; --border: rgb(255 255 255 / 0.22); --accent: rgb(255 255 255 / 0.14); --ring: #ffffff;
+  color: #fff; position: relative; overflow: hidden; isolation: isolate;
+  background: linear-gradient(128deg, var(--tc-from) 0%, var(--tc-to) 100%);
+  border-bottom: 3px solid var(--tc-accent); border-radius: 14px 26px 14px 14px;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.14) inset, 0 16px 32px -22px rgb(0 0 0 / 0.9);
+}
+/* A single diagonal speed stripe in the team colour: decoration, kept behind the content. */
+.team-card::after, .team-hero::after { content: ""; position: absolute; z-index: -1; top: -20%; right: -12%; width: 38%; height: 150%; transform: skewX(-22deg); background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.07) 40%, rgb(255 255 255 / 0.02)); border-left: 2px solid color-mix(in srgb, var(--tc) 55%, transparent); }
+.team-card a:hover, .team-hero a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.team-card :is(.cell-input, .field), .team-hero :is(.cell-input, .field) { color: #fff; }
+.team-card .field, .team-hero .field { background: rgb(0 0 0 / 0.28); border-color: rgb(255 255 255 / 0.25); }
+.team-card option, .team-hero option { color: #111; background: #fff; }
+.team-card .cell-input:focus, .team-hero .cell-input:focus { background: rgb(0 0 0 / 0.35); border-color: #fff; }
+.team-card { transition: transform 160ms ease, box-shadow 160ms ease; }
+@media (hover: hover) { .team-card:hover { transform: translateY(-3px); box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 20px 36px -20px color-mix(in srgb, var(--tc) 75%, #000); } }
+.driver-number { font-family: var(--font-display); line-height: 0.9; color: transparent; -webkit-text-stroke: 1.5px rgb(255 255 255 / 0.85); }
+.stat-label { font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-foreground); font-weight: 600; }
+
+/* Standings rows carry the team colour; the championship leader gets a tinted row. */
+.data-table tr.row-team > td:first-child { box-shadow: inset 4px 0 0 var(--tc); }
+.data-table tr.row-leader { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 30%, transparent), color-mix(in srgb, var(--tc) 6%, transparent) 70%, transparent) !important; }
+.data-table tr.row-leader td { font-weight: 700; }
+.data-table td.pos { font-family: var(--font-display); font-size: 0.95rem; width: 1%; }
+
+/* ===== F1 broadcast theme (default): graphite surfaces with real depth, red used sparingly ===== */
+html[data-theme="modern"] { --radius: 0.7rem; }
+html[data-theme="modern"] body {
+  background-color: #0e0e14;
+  background-image:
+    radial-gradient(900px 380px at 4% -8%, rgb(225 6 0 / 0.14), transparent 70%),
+    radial-gradient(800px 420px at 100% 0%, rgb(90 110 255 / 0.07), transparent 70%),
+    linear-gradient(180deg, #151520, #0e0e14 480px);
+  background-attachment: fixed;
+}
+html[data-theme="modern"] .panel {
+  background: linear-gradient(180deg, #202030 0%, #1a1a27 100%);
+  border: 1px solid rgb(255 255 255 / 0.075); border-radius: var(--radius);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 14px 34px -22px rgb(0 0 0 / 0.95);
+}
+html[data-theme="modern"] .glass-bar { background: rgb(20 20 30 / 0.74); backdrop-filter: blur(18px) saturate(140%); border-color: rgb(255 255 255 / 0.08); box-shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset; }
+html[data-theme="modern"] .btn { background: linear-gradient(180deg, #30303f, #262633); border-color: rgb(255 255 255 / 0.1); border-radius: var(--radius); box-shadow: 0 1px 0 rgb(255 255 255 / 0.08) inset, 0 2px 6px -3px rgb(0 0 0 / 0.7); }
+html[data-theme="modern"] .btn:hover { background: linear-gradient(180deg, #3a3a4b, #2e2e3c); border-color: rgb(255 255 255 / 0.2); }
+html[data-theme="modern"] .btn-primary { background: linear-gradient(180deg, #f5231b, #d40700); border-color: rgb(255 255 255 / 0.12); box-shadow: 0 1px 0 rgb(255 255 255 / 0.28) inset, 0 8px 18px -8px rgb(225 6 0 / 0.75); }
+html[data-theme="modern"] .btn-primary:hover { background: linear-gradient(180deg, #ff3b33, #e10600); }
+html[data-theme="modern"] .btn-ghost { background: transparent; border-color: transparent; box-shadow: none; }
+html[data-theme="modern"] .btn-ghost:hover { background: rgb(255 255 255 / 0.07); }
+html[data-theme="modern"] .field { background: rgb(8 8 14 / 0.55); border-color: rgb(255 255 255 / 0.12); border-radius: var(--radius); box-shadow: 0 2px 5px rgb(0 0 0 / 0.35) inset; }
+html[data-theme="modern"] .field:focus { border-color: #ff3b33; box-shadow: 0 0 0 3px rgb(225 6 0 / 0.28); }
+html[data-theme="modern"] .data-table th { background: rgb(14 14 22 / 0.7); backdrop-filter: blur(10px); color: #a9a9bb; border-bottom: 1px solid rgb(255 255 255 / 0.14); font-weight: 700; }
+html[data-theme="modern"] .data-table td { border-bottom-color: rgb(255 255 255 / 0.06); padding-block: 0.55rem; padding-right: 0.9rem; }
+html[data-theme="modern"] .data-table tbody tr:hover { background: rgb(255 255 255 / 0.055); }
+html[data-theme="modern"] .data-table td.num.font-bold { color: #fff; }
+html[data-theme="modern"] nav > div { --nav-accent: #e10600; }
+html[data-theme="modern"] nav > div > .eyebrow { color: #7d7d90; }
+html[data-theme="modern"] nav > div .tab-link svg { color: #8b8b9e; }
+html[data-theme="modern"] .tab-link { border-radius: var(--radius); font-weight: 600; }
+html[data-theme="modern"] .tab-link:hover { background: rgb(255 255 255 / 0.06); }
+html[data-theme="modern"] nav > div .tab-link[data-status="active"] { border-left-color: #e10600; background: linear-gradient(100deg, rgb(225 6 0 / 0.26), rgb(225 6 0 / 0.04) 70%, transparent); box-shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset; color: #fff; }
+html[data-theme="modern"] nav > div .tab-link[data-status="active"] svg { color: #fff; }
+html[data-theme="modern"] .season-card { border-radius: 14px 26px 14px 14px; }
+html[data-theme="modern"] .season-card::before { width: 100%; height: 3px; background: var(--tc, #e10600); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* The season header is underlined in the constructors' leader colour. */
+.season-header[data-leader] { box-shadow: inset 0 -3px 0 var(--tc) !important; }
+/* Long names wrap inside team headers instead of being clipped on narrow screens. */
+.team-hero > * { min-width: 0; max-width: 100%; }
+.team-hero h1 { font-size: clamp(1.6rem, 7vw, 3rem); line-height: 1.08; overflow-wrap: anywhere; }
+/* Editable names cannot wrap, so they scale with the screen and take a full row when space is tight. */
+.team-hero input.font-display { width: 100%; font-size: clamp(1.05rem, 4.9vw, 2.25rem); }
+.team-hero > div:has(input.font-display) { flex: 1 1 18rem; }
