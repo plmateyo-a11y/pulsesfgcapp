@@ -1,4 +1,5 @@
 # Roadmap — F1 Season Studio
+- [x] Add reference-inspired season poster with uploaded photos, selectable silhouettes and team artwork; verified preview, mobile and SVG/PNG exports
 - [x] Add detailed cross-season Career history tab to every driver profile
 - [x] Add multi-season driver career mode with existing/custom drivers, weekend decisions, development and contract moves
 - [ ] Verify driver career progression and profile history in tests and the preview

@@ -40,13 +40,13 @@ export function computeTitleMath(season: Season, stats: SeasonStats): TitleMath 
   const p = season.points;
   const uncompleted = season.races.filter((r) => r.status !== "cancelled" && r.results.length === 0);
   const remainingRaces = uncompleted.length;
-  const remainingSprints = uncompleted.filter((r) => r.hasSprint && r.sprintResults.length === 0).length;
+  const remainingSprints = uncompleted.filter((r) => r.sprint && r.sprintResults.length === 0).length;
 
   const maxDriverPtsPerRace = (p.race[0] ?? 0) + (p.fastestLap ?? 0) + (p.pole ?? 0);
-  const maxDriverPtsRemaining = uncompleted.reduce((sum, r) => sum + maxDriverPointsForRound(p, r.hasSprint), 0);
+  const maxDriverPtsRemaining = uncompleted.reduce((sum, r) => sum + maxDriverPointsForRound(p, r.sprint), 0);
 
   const maxTeamPtsPerRace = (p.race[0] ?? 0) + (p.race[1] ?? 0) + (p.fastestLap ?? 0) + (p.pole ?? 0);
-  const maxTeamPtsRemaining = uncompleted.reduce((sum, r) => sum + maxTeamPointsForRound(p, r.hasSprint), 0);
+  const maxTeamPtsRemaining = uncompleted.reduce((sum, r) => sum + maxTeamPointsForRound(p, r.sprint), 0);
 
   // Drivers Math
   const dLeader = stats.driverStandings[0];
@@ -87,9 +87,9 @@ export function computeTitleMath(season: Season, stats: SeasonStats): TitleMath 
   let driverClinchNext: string | null = null;
   if (!driverChampion && remainingRaces > 1 && dLeader && dP2) {
     const nextRound = uncompleted[0];
-    const ptsRemainingAfterNext = maxDriverPtsRemaining - maxDriverPointsForRound(p, nextRound.hasSprint);
+    const ptsRemainingAfterNext = maxDriverPtsRemaining - maxDriverPointsForRound(p, nextRound.sprint);
     const currLead = dLeaderPts - dP2.points;
-    if (dLeaderPts + maxDriverPointsForRound(p, nextRound.hasSprint) - dP2.points > ptsRemainingAfterNext) {
+    if (dLeaderPts + maxDriverPointsForRound(p, nextRound.sprint) - dP2.points > ptsRemainingAfterNext) {
       const requiredLead = ptsRemainingAfterNext + 1;
       const ptsToGain = requiredLead - currLead;
       driverClinchNext = ptsToGain <= 0 
@@ -136,9 +136,9 @@ export function computeTitleMath(season: Season, stats: SeasonStats): TitleMath 
   let teamClinchNext: string | null = null;
   if (!teamChampion && remainingRaces > 1 && tLeader && tP2) {
     const nextRound = uncompleted[0];
-    const ptsAfter = maxTeamPtsRemaining - maxTeamPointsForRound(p, nextRound.hasSprint);
+    const ptsAfter = maxTeamPtsRemaining - maxTeamPointsForRound(p, nextRound.sprint);
     const currLead = tLeaderPts - tP2.points;
-    if (tLeaderPts + maxTeamPointsForRound(p, nextRound.hasSprint) - tP2.points > ptsAfter) {
+    if (tLeaderPts + maxTeamPointsForRound(p, nextRound.sprint) - tP2.points > ptsAfter) {
       const ptsToGain = ptsAfter + 1 - currLead;
       teamClinchNext = ptsToGain <= 0
         ? `Can clinch at ${nextRound.name} by finishing ahead of P2.`

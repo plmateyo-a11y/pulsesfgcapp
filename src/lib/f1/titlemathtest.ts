@@ -21,8 +21,8 @@ describe("titleMath", () => {
     season.races.forEach((r, i) => {
       if (i < 20) {
         r.results = [
-          { driverId: "ver", grid: 1, laps: 50, time: "1:20:00", status: "FIN" },
-          { driverId: "nor", grid: 2, laps: 50, time: "+5.0s", status: "FIN" },
+          { driverId: "ver", grid: 1, laps: 50, time: "1:20:00", status: "FIN", fastestLap: false, pointsOverride: null, lapsLed: 0 },
+          { driverId: "nor", grid: 2, laps: 50, time: "+5.0s", status: "FIN", fastestLap: false, pointsOverride: null, lapsLed: 0 },
         ];
       }
     });

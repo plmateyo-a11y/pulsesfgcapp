@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Copy, Download, Save, Trash2 } from "lucide-
 import { isRaceDone, teamOf } from "@/lib/f1/compute";
 import { championshipDuel, startingGrid, weekendRecap } from "@/lib/f1/broadcast";
 import { ChampionshipDuelCard, StartingGridCard, WeekendRecapCard } from "@/components/f1/BroadcastCards";
+import { SeasonPoster, type PosterRow, type SilhouettePose } from "@/components/f1/SeasonPoster";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { useStudio } from "@/lib/f1/store";
 import { PageTitle, Empty } from "@/components/f1/bits";
@@ -20,8 +21,8 @@ export const Route = createFileRoute("/seasons/$seasonId/graphics")({
 
 type Mode = "driver" | "team" | "season";
 type Session = "race" | "quali";
-type Card = "results" | "grid" | "duel" | "recap";
-const CARDS: [Card, string][] = [["results", "Results"], ["grid", "Starting grid"], ["duel", "Title duel"], ["recap", "Weekend recap"]];
+type Card = "results" | "grid" | "duel" | "recap" | "poster";
+const CARDS: [Card, string][] = [["poster", "Season poster"], ["results", "Results"], ["grid", "Starting grid"], ["duel", "Title duel"], ["recap", "Weekend recap"]];
 /** Qualifying position: order of the stored qualifying sheet, falling back to the race grid. */
 function qualiPos(race: Race, driverId: string): number | null {
   const qi = race.quali.findIndex((q) => q.driverId === driverId);
@@ -67,6 +68,10 @@ function Graphics() {
   const [duelA, setDuelA] = useState("");
   const [duelB, setDuelB] = useState("");
   const [gridCars, setGridCars] = useState(20);
+  const [pose, setPose] = useState<SilhouettePose>("arms-wide");
+  const [photos, setPhotos] = useState<Record<string, string>>({});
+  const photoKey = `${mode}:${target}`;
+  const photo = photos[photoKey];
   const countryKey = season?.races.map((r) => r.country).join(",") ?? "";
   useEffect(() => {
     const codes = [...new Set(countryKey.split(",").filter(Boolean))];
@@ -136,6 +141,18 @@ function Graphics() {
     : mode === "team" ? `${stats.teams[target]?.points ?? 0} pts · P${stats.teamStandings.findIndex((x) => x.id === target) + 1} constructors`
     : `${stats.completed} races · Champion ${drivers[stats.driverStandings[0]?.id]?.name ?? "—"}`;
   const logo = mode === "team" ? teams[target]?.logo : mode === "driver" ? driverLogo ?? teams[stats.drivers[target]?.teamIds.at(-1) ?? ""]?.logo : undefined;
+  const posterTeamId = mode === "team" ? target : teamOf(season, target, season.races.length || 1) ?? stats.drivers[target]?.teamIds.at(-1);
+  const posterTeam = teams[posterTeamId ?? ""];
+  const posterRows: PosterRow[] = items.map((item) => {
+    const round = season.races.findIndex((r) => r.id === item.key) + 1;
+    const race = season.races[round - 1];
+    if (!race || session !== "race" || !race.sprint) return item;
+    const sprint = race.sprintResults.map((result, i) => ({ result, pos: i + 1 })).filter(({ result }) => mode === "driver" ? result.driverId === target : teamOf(season, result.driverId, round) === target);
+    const best = sprint.find(({ result }) => result.status === "FIN") ?? sprint[0];
+    return best ? { ...item, sprint: { label: labelOf(best.pos, best.result.status), tone: toneOf(best.pos, best.result.status) } } : item;
+  });
+  const posterPosition = (mode === "team" ? stats.teamStandings : stats.driverStandings).findIndex((x) => x.id === target) + 1;
+  const posterPoints = mode === "team" ? stats.teams[target]?.points ?? 0 : stats.drivers[target]?.points ?? 0;
   const set = (p: Partial<GraphicSettings>) => setS((x) => ({ ...x, ...p }));
   const fname = `${season.year}-${card === "results" ? "" : `${card}-`}${(finalTitle).replace(/\s+/g, "-").toLowerCase() || "graphic"}`;
 
@@ -176,23 +193,30 @@ function Graphics() {
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
         <aside className="space-y-4 text-sm">
           <Group label="Card">
-            <div className="grid grid-cols-2 gap-1">{CARDS.map(([k, l]) => <button key={k} className={`btn btn-sm justify-center ${card === k ? "btn-primary" : ""}`} onClick={() => setCard(k)} aria-pressed={card === k}>{l}</button>)}</div>
-            {card !== "results" && card !== "duel" && <select className="field w-full" aria-label="Race" value={cardRace?.id ?? ""} onChange={(e) => setRaceId(e.target.value)}>{cardRaces.map((r) => <option key={r.id} value={r.id}>R{season.races.indexOf(r) + 1} · {r.name}</option>)}</select>}
+            <div className="grid grid-cols-2 gap-1">{CARDS.map(([k, l]) => <button key={k} className={`btn btn-sm justify-center ${card === k ? "btn-primary" : ""}`} onClick={() => { setCard(k); if (k === "poster") { if (mode === "season") setMode("driver"); setS((x) => ({ ...x, width: 1080, height: 1080 })); } }} aria-pressed={card === k}>{l}</button>)}</div>
+            {card !== "results" && card !== "poster" && card !== "duel" && <select className="field w-full" aria-label="Race" value={cardRace?.id ?? ""} onChange={(e) => setRaceId(e.target.value)}>{cardRaces.map((r) => <option key={r.id} value={r.id}>R{season.races.indexOf(r) + 1} · {r.name}</option>)}</select>}
             {card === "grid" && <label className="grid gap-1"><span className="flex justify-between text-xs text-muted-foreground">Cars shown<span className="num">{Math.min(gridCars, gridSlots.length || gridCars)}</span></span><input type="range" min={2} max={Math.max(2, gridSlots.length || 20)} step={2} value={gridCars} onChange={(e) => setGridCars(+e.target.value)} /></label>}
             {card === "duel" && stats.driverStandings.length > 1 && <div className="grid gap-1">
               <select className="field w-full" aria-label="Driver A" value={duel?.a.driverId ?? ""} onChange={(e) => setDuelA(e.target.value)}>{stats.driverStandings.map((d) => <option key={d.id} value={d.id}>{drivers[d.id]?.name}</option>)}</select>
               <select className="field w-full" aria-label="Driver B" value={duel?.b.driverId ?? ""} onChange={(e) => setDuelB(e.target.value)}>{stats.driverStandings.map((d) => <option key={d.id} value={d.id}>{drivers[d.id]?.name}</option>)}</select>
             </div>}
-            {card !== "results" && <input className="field w-full" placeholder="Custom title" value={title} onChange={(e) => setTitle(e.target.value)} />}
+            {card !== "results" && card !== "poster" && <input className="field w-full" placeholder="Custom title" value={title} onChange={(e) => setTitle(e.target.value)} />}
           </Group>
-          {card === "results" && <Group label="Subject">
-            <div className="flex gap-1">{(["driver", "team", "season"] as Mode[]).map((m) => <button key={m} className={`btn btn-sm flex-1 ${mode === m ? "btn-primary" : ""}`} onClick={() => setMode(m)}>{m === "season" ? "Season" : m === "driver" ? "Driver" : "Team"}</button>)}</div>
+          {(card === "results" || card === "poster") && <Group label="Subject">
+            <div className="flex gap-1">{(card === "poster" ? ["driver", "team"] as Mode[] : ["driver", "team", "season"] as Mode[]).map((m) => <button key={m} className={`btn btn-sm flex-1 ${mode === m ? "btn-primary" : ""}`} onClick={() => setMode(m)}>{m === "season" ? "Season" : m === "driver" ? "Driver" : "Team"}</button>)}</div>
             <div className="flex gap-1">{(["race", "quali"] as Session[]).map((m) => <button key={m} className={`btn btn-sm flex-1 ${session === m ? "btn-primary" : ""}`} onClick={() => setSession(m)}>{m === "race" ? "Race results" : "Qualifying"}</button>)}</div>
             {session === "quali" && mode !== "season" && <div className="flex gap-1">{QUALI_FORMATS.map(([f, l]) => <button key={f} className={`btn btn-sm flex-1 ${s.qualiFormat === f || (!s.qualiFormat && f === "q") ? "btn-primary" : ""}`} onClick={() => set({ qualiFormat: f })}>{l}</button>)}</div>}
-            {mode !== "season" && <div className="flex gap-1"><button className="btn btn-sm" title="Previous" aria-label="Previous" onClick={() => step(-1)}><ChevronLeft size={12} /></button><select className="field min-w-0 flex-1" value={target} onChange={(e) => setTarget(e.target.value)}>
+            {mode !== "season" && <div className="flex gap-1"><button className="btn btn-sm" title="Previous" aria-label="Previous" onClick={() => step(-1)}><ChevronLeft size={12} /></button><select aria-label="Graphic subject" className="field min-w-0 flex-1" value={target} onChange={(e) => setTarget(e.target.value)}>
               {mode === "driver" ? stats.driverStandings.map((d) => <option key={d.id} value={d.id}>{drivers[d.id]?.name}</option>)
                 : stats.teamStandings.map((t) => <option key={t.id} value={t.id}>{teams[t.id]?.constructor}</option>)}</select><button className="btn btn-sm" title="Next" aria-label="Next" onClick={() => step(1)}><ChevronRight size={12} /></button></div>}
             <input className="field w-full" placeholder={`Title: ${autoTitle}`} value={title} onChange={(e) => setTitle(e.target.value)} />
+          </Group>}
+          {card === "poster" && <Group label="Poster artwork">
+            <p className="text-xs text-muted-foreground">{mode === "team" ? "Your team's colours and logo fill the artwork panel." : "Upload a driver photo, or choose a black racing-suit silhouette over team colours."}</p>
+            <Upload label={mode === "team" ? "Team artwork" : "Driver photo"} on={async (f) => { const data = await readFile(f); setPhotos((x) => ({ ...x, [photoKey]: data })); }} />
+            {photo && <button className="btn btn-sm" onClick={() => setPhotos((x) => { const next = { ...x }; delete next[photoKey]; return next; })}>Remove artwork</button>}
+            {mode === "driver" && !photo && <label className="grid gap-1 text-xs">Silhouette pose<select aria-label="Silhouette pose" className="field w-full" value={pose} onChange={(e) => setPose(e.target.value as SilhouettePose)}><option value="arms-wide">Arms wide celebration</option><option value="fist-raised">Fist raised victory</option><option value="hands-on-hips">Hands on hips</option></select></label>}
+            <p className="text-xs text-muted-foreground">Two results columns, sprint results, and championship totals use your season data. No watermark or navigation appears on the poster.</p>
           </Group>}
           <Group label="Graphic preset (font, size, style, colours)">
             <div className="flex gap-1">
@@ -205,7 +229,7 @@ function Graphics() {
           </Group>
           <Group label="Layout">
             <div className="flex gap-1">{[1, 2].map((c) => <button key={c} className={`btn btn-sm flex-1 ${s.columns === c ? "btn-primary" : ""}`} onClick={() => set({ columns: c as 1 | 2 })}>{c} column{c > 1 ? "s" : ""}</button>)}</div>
-            <select className="field w-full" value={`${s.width}x${s.height}`} onChange={(e) => { const [w, h] = e.target.value.split("x").map(Number); set({ width: w, height: h }); }}>
+            <select className="field w-full" aria-label="Graphic size" value={`${s.width}x${s.height}`} onChange={(e) => { const [w, h] = e.target.value.split("x").map(Number); set({ width: w, height: h }); }}>
               {SIZES.map(([l, w, h]) => <option key={l} value={`${w}x${h}`}>{l} — {w}×{h}</option>)}
               {!SIZES.some(([, w, h]) => w === s.width && h === s.height) && <option value={`${s.width}x${s.height}`}>Custom {s.width}×{s.height}</option>}</select>
             <div className="flex gap-2"><Num label="W" v={s.width} on={(width) => set({ width })} /><Num label="H" v={s.height} on={(height) => set({ height })} /></div>
@@ -227,15 +251,17 @@ function Graphics() {
                 <label key={k} className="grid gap-1 text-center"><input type="color" className="h-7 w-full cursor-pointer rounded border bg-transparent" value={s[k]} onChange={(e) => set({ [k]: e.target.value })} /><span className="eyebrow text-[0.6rem]">{l}</span></label>))}
             </div>
           </Group>
-          <Group label="Logos & branding">
+          <Group label={card === "poster" ? "Team identity" : "Logos & branding"}>
             {mode === "team" && <Upload label="Team logo" on={async (f) => upsertTeam({ ...teams[target], logo: await readFile(f) })} />}
             {mode === "driver" && <Upload label="Driver logo" on={async (f) => setDriverLogo(await readFile(f))} />}
+            {card !== "poster" && <>
             <Upload label="Custom branding" on={async (f) => set({ branding: await readFile(f) })} />
             {s.branding && <button className="btn btn-sm btn-ghost" onClick={() => set({ branding: undefined })}>Remove branding</button>}
             <label className="flex items-center gap-2"><input type="checkbox" checked={s.watermark} onChange={(e) => set({ watermark: e.target.checked })} /> Creator watermark</label>
             {s.watermark && <input className="field w-full" value={s.watermarkText} onChange={(e) => set({ watermarkText: e.target.value })} />}
+            </>}
           </Group>
-          {card === "results" && <Group label={`Races (${items.length})`}>
+          {(card === "results" || card === "poster") && <Group label={`Races (${items.length})`}>
             <div className="flex gap-1"><button className="btn btn-sm" onClick={() => setExcluded(new Set())}>All</button><button className="btn btn-sm" onClick={() => setExcluded(new Set(season.races.map((r) => r.id)))}>None</button></div>
             <div className="grid max-h-48 grid-cols-2 gap-x-2 overflow-auto">
               {season.races.map((r) => <label key={r.id} className="flex items-center gap-1 text-xs"><input type="checkbox" checked={!excluded.has(r.id)} onChange={() => setExcluded((x) => { const n = new Set(x); n.has(r.id) ? n.delete(r.id) : n.add(r.id); return n; })} /><Flag code={r.country} /> {r.name.replace(" Grand Prix", "")}</label>)}
@@ -246,7 +272,9 @@ function Graphics() {
           {(() => {
             const common = { s, year: season.year, drivers, teams };
             let body: React.ReactNode = null, empty = "No results to show for this selection yet. Enter race results first.";
-            if (card === "results") { if (items.length) body = <ResultGraphic ref={svgRef} s={s} year={season.year} title={finalTitle} subtitle={sub} items={items} logo={logo} />; }
+            if (card === "poster") {
+              body = <SeasonPoster ref={svgRef} s={s} year={season.year} name={title || autoTitle} teamName={posterTeam?.constructor ?? "Independent"} teamColor={posterTeam?.color ?? s.accent} logo={mode === "driver" ? driverLogo ?? posterTeam?.logo : posterTeam?.logo} photo={photo} pose={pose} teamMode={mode === "team"} rows={posterRows} position={posterPosition} points={posterPoints} />;
+            } else if (card === "results") { if (items.length) body = <ResultGraphic ref={svgRef} s={s} year={season.year} title={finalTitle} subtitle={sub} items={items} logo={logo} />; }
             else if (card === "grid") {
               empty = "Run qualifying or a race first to set the starting grid.";
               if (cardRace && gridSlots.length) body = <StartingGridCard ref={svgRef} {...common} title={title || "Starting grid"} subtitle={`R${season.races.indexOf(cardRace) + 1} · ${cardRace.name} · ${cardRace.circuit}`} slots={gridSlots} cars={gridCars} />;
@@ -280,5 +308,5 @@ function Range({ label, v, on }: { label: string; v: number; on: (n: number) => 
   return <label className="grid gap-1"><span className="flex justify-between text-xs text-muted-foreground">{label}<span className="num">{v.toFixed(2)}</span></span><input type="range" min={0.5} max={1.6} step={0.05} value={v} onChange={(e) => on(+e.target.value)} className="accent-primary" /></label>;
 }
 function Upload({ label, on }: { label: string; on: (f: File) => void }) {
-  return <label className="flex items-center justify-between gap-2 text-xs"><span className="text-muted-foreground">{label}</span><input type="file" accept="image/*" className="w-44 text-xs" onChange={(e) => e.target.files?.[0] && on(e.target.files[0])} /></label>;
+  return <label className="flex items-center justify-between gap-2 text-xs"><span className="text-muted-foreground">{label}</span><input aria-label={label} type="file" accept="image/*" className="w-44 text-xs" onChange={(e) => e.target.files?.[0] && on(e.target.files[0])} /></label>;
 }
