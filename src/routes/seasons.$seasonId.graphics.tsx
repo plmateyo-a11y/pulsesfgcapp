@@ -63,7 +63,7 @@ function Graphics() {
   const boxRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.4);
   const [flags, setFlags] = useState<Record<string, string>>({});
-  const [card, setCard] = useState<Card>("results");
+  const [card, setCard] = useState<Card>("poster");
   const [raceId, setRaceId] = useState("");
   const [duelA, setDuelA] = useState("");
   const [duelB, setDuelB] = useState("");
