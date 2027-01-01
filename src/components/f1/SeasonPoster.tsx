@@ -84,12 +84,14 @@ export const SeasonPoster = forwardRef<SVGSVGElement, Props>(function SeasonPost
     {rows.map((row, i) => {
       const x = W * 0.015 + Math.floor(i / perCol) * colW;
       const y = header + (i % perCol) * rowH;
-      const flagW = Math.min(rowH * 0.97, colW * 0.36), flagH = flagW * 0.6;
+           const flagW = Math.min(rowH * 0.97, colW * 0.36), flagH = flagW * 0.75;
+      const flagY = y + (rowH - flagH) / 2;
       const tx = x + flagW + W * 0.009;
       const size = fit(row.label, Math.min(rowH * 0.55, W * 0.045), colW - flagW - W * 0.018);
       return <g key={row.key}>
-        <rect x={x} y={y + rowH * 0.18} width={flagW} height={flagH} rx={W * 0.003} fill="#20242a" stroke="#fff" strokeWidth={W * 0.0015} />
-        {row.flag && <image href={row.flag} x={x} y={y + rowH * 0.18} width={flagW} height={flagH} preserveAspectRatio="xMidYMid slice" />}
+        {row.flag
+          ? <image href={row.flag} x={x} y={flagY} width={flagW} height={flagH} preserveAspectRatio="xMidYMid slice" />
+          : <rect x={x} y={flagY} width={flagW} height={flagH} rx={W * 0.003} fill="#20242a" />}
         {row.sprint && <text x={tx} y={y + rowH * 0.25} fontFamily={font} fontWeight={700} fontSize={fit(`SPRINT: ${row.sprint.label}`, rowH * 0.205, colW - flagW - W * 0.018)} fill={s.other}>SPRINT: <tspan fill={tones[row.sprint.tone]}>{row.sprint.label}</tspan></text>}
         <text x={tx} y={y + rowH * (row.sprint ? 0.71 : 0.63)} fontFamily={font} fontWeight={900} fontSize={size} fill={tones[row.tone]}>{row.label}</text>
       </g>;
