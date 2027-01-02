@@ -1,19 +1,15 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useSeasonData } from "@/lib/f1/hooks";
 import { useStudio } from "@/lib/f1/store";
 import { PageTitle } from "@/components/f1/bits";
-import { lineup } from "@/lib/f1/compute";
-import { applyContract } from "@/lib/f1/careerMarket";
-import { ContractPanel, OfferTerms, PaddockNews } from "@/components/f1/CareerMarketPanels";
-import { RaceViewer } from "@/components/f1/RaceViewer";
-import type { RaceReplay } from "@/lib/f1/sim";
+import { computeSeason, lineup } from "@/lib/f1/compute";
 import { uid } from "@/lib/f1/format";
 import { driverR } from "@/lib/f1/sim";
-import { TRAIN_COST, careerSeasonCopy, nextRace, pendingRaces, playWeekend, seasonEndOffers, simulateAhead, startCareer, syncCareer, train } from "@/lib/f1/driverMode";
+import { TRAIN_COST, careerSeasonCopy, contractOffers, nextRace, playWeekend, startCareer, train } from "@/lib/f1/driverMode";
 import { advanceSeason, hasHistoricalNext } from "@/lib/f1/progression";
 import { PressPanel, RdPanel, StatusPanel } from "@/components/f1/CareerDepthPanels";
-import type { CareerWeekendDecision, ContractOffer, TrainingAttribute } from "@/lib/f1/types";
+import type { CareerWeekendDecision, TrainingAttribute } from "@/lib/f1/types";
 
 export const Route = createFileRoute("/seasons/$seasonId/driver-career")({
   head: () => ({
@@ -57,11 +53,6 @@ function DriverCareerPage() {
   const [length, setLength] = useState(5);
   const [dec, setDec] = useState<CareerWeekendDecision>({ prep: "train", qualifying: "balanced", race: "balanced" });
   const [last, setLast] = useState<string>("");
-  const [live, setLive] = useState<{ replay: RaceReplay; round: number } | null>(null);
-  // Catch the career up with races simulated on other screens, and give older careers a contract.
-  const mode2 = season?.driverMode;
-  const needsSync = !!mode2 && (!mode2.processed || !mode2.contract || pendingRaces(season!).length > 0);
-  useEffect(() => { if (needsSync) update((s) => { syncCareer(s); }); }, [needsSync]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!season || !stats) return null;
   const c = season.driverMode;
   const teamIds = stats.teamStandings.map((t) => t.id).length ? stats.teamStandings.map((t) => t.id) : season.teamIds;
@@ -121,23 +112,15 @@ function DriverCareerPage() {
   const d = stats.drivers[c.driverId];
   const r = driverR(season, c.driverId);
   const done = !race;
-  const offers = done ? seasonEndOffers(season) : [];
+  const offers = done ? contractOffers(season, c.reputation, c.interest, c.marketValue) : [];
   const finalSeason = c.seasonNumber >= c.totalSeasons;
 
-  const play = () => update((s) => {
-    const out = playWeekend(s, dec);
-    if (!out) return;
-    setLast(`${out.race.name}: ${out.pos ? `P${out.pos}` : out.status}${out.beatMate ? " — ahead of your teammate" : ""}`);
-    if (out.replay) setLive({ replay: out.replay, round: s.races.findIndex((x) => x.id === out.race.id) + 1 });
-  });
-  const skipAhead = (count: number) => { setLive(null); let n = 0; update((s) => { n = simulateAhead(s, count, dec); }); setLast(`Simulated ${n} weekend${n === 1 ? "" : "s"} with your current approach.`); };
-  const liveTeam = (id: string) => (live ? lineup(season, live.round).find((x) => x.driverId === id)?.teamId : undefined);
-  const nextSeason = (offer: ContractOffer) => {
+  const play = () => update((s) => { const out = playWeekend(s, dec); if (out) setLast(`${out.race.name}: ${out.pos ? `P${out.pos}` : out.status}${out.beatMate ? " — ahead of your teammate" : ""}`); });
+  const nextSeason = (tid: string) => {
     const store = useStudio.getState();
-    const out = advanceSeason({ season, teamId: offer.teamId, drivers: store.drivers, teams: store.teams, allSeasons: store.seasons });
+    const out = advanceSeason({ season, teamId: tid, drivers: store.drivers, teams: store.teams, allSeasons: store.seasons });
     out.newDrivers.forEach(store.upsertDriver);
     out.newTeams.forEach(store.upsertTeam);
-    applyContract(out.season, season, offer);
     addSeason(out.season);
     navigate({ to: "/seasons/$seasonId/driver-career", params: { seasonId: out.season.id } });
   };
@@ -149,13 +132,9 @@ function DriverCareerPage() {
         {me?.name} — season {c.seasonNumber} / {c.totalSeasons}
       </PageTitle>
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-6">
-        {[["Team", teams[myTeam ?? ""]?.constructor ?? "—"], ["Championship", pos && stats.completed ? `P${pos}` : "—"], ["Points", d?.points ?? 0], ["Reputation", Math.round(c.reputation)], ["Morale", Math.round(c.morale)], ["Fitness", Math.round(c.fitness)]].map(([l, v]) => (
+        {[["Team", teams[myTeam ?? ""]?.name ?? "—"], ["Championship", pos && stats.completed ? `P${pos}` : "—"], ["Points", d?.points ?? 0], ["Reputation", Math.round(c.reputation)], ["Morale", Math.round(c.morale)], ["Fitness", Math.round(c.fitness)]].map(([l, v]) => (
           <div key={l} className="panel p-3"><div className="eyebrow">{l}</div><div className="num truncate text-xl">{v}</div></div>))}
       </div>
-      {live && <div className="mb-4 grid gap-2">
-        <div className="flex items-center justify-between"><span className="eyebrow">Your car: <b className="text-foreground">{me?.name}</b></span><button className="btn btn-sm btn-ghost" onClick={() => setLive(null)}>Close viewer</button></div>
-        <RaceViewer replay={live.replay} teamOf={liveTeam} />
-      </div>}
       <div className="grid gap-4 lg:grid-cols-2">
         <PressPanel season={season} update={update} />
         {!done ? (
@@ -165,21 +144,17 @@ function DriverCareerPage() {
             <Choice label="Qualifying" value={dec.qualifying} set={(qualifying) => setDec({ ...dec, qualifying })} opts={[["balanced", "Balanced", "Normal lap"], ["attack", "Push to the limit", "Faster, riskier"], ["safe", "Bank a lap", "Slower, fewer mistakes"]]} />
             <Choice label="Race plan" value={dec.race} set={(rp) => setDec({ ...dec, race: rp })} opts={[["balanced", "Balanced", "Standard race"], ["attack", "Attack", "More pace, more risk, tyre wear"], ["defend", "Defend position", "Harder to pass"], ["conserve", "Conserve car & tyres", "Fewer mistakes, less pace"]]} />
             <button className="btn btn-primary justify-center" onClick={play}>Race weekend →</button>
-            <div className="grid grid-cols-2 gap-1">
-              <button className="btn btn-sm justify-center" onClick={() => skipAhead(3)}>Sim next 3</button>
-              <button className="btn btn-sm justify-center" onClick={() => confirm("Simulate the rest of the season with your current approach?") && skipAhead(season.races.length)}>Sim rest of season</button>
-            </div>
             {last && <p className="text-xs text-gold">{last}</p>}
           </section>
         ) : (
           <section className="panel grid content-start gap-2 p-4 text-sm">
             <div className="eyebrow">Season finished — P{pos || "—"} with {d?.points ?? 0} pts</div>
             {finalSeason ? <p>Career complete after {c.totalSeasons} season{c.totalSeasons > 1 ? "s" : ""}. Check the driver's Career tab for the full history.</p> : <>
-              <p className="text-muted-foreground">{c.preSigned ? "Your deal for next season is signed:" : "Contract offers for next season (better teams need more reputation):"}</p>
+              <p className="text-muted-foreground">Contract offers for next season (better teams need more reputation):</p>
               <p className="text-xs text-teal">{historicalNext ? `${season.year + 1} uses the authentic calendar, car rankings and grid.` : `${season.year + 1} is simulated: drivers retire, move up or lose seats, rookies graduate and the calendar rotates.`}</p>
-              {offers.map((o) => (
-                <button key={o.id} className="btn btn-sm h-auto flex-col items-start gap-0.5 py-2 text-left" onClick={() => nextSeason(o)}>
-                  <span className="font-semibold">{teams[o.teamId]?.name ?? o.teamId}{o.teamId === myTeam ? " (stay)" : ""}</span><OfferTerms o={o} />
+              {offers.map((tid) => (
+                <button key={tid} className="btn btn-sm justify-between" onClick={() => nextSeason(tid)}>
+                  <span>{teams[tid]?.name ?? tid}{tid === myTeam ? " (stay)" : ""}</span><span className="text-xs opacity-70">P{computeSeason(season).teamStandings.findIndex((t) => t.id === tid) + 1} this year</span>
                 </button>))}
             </>}
           </section>
@@ -192,8 +167,6 @@ function DriverCareerPage() {
               <button className="btn btn-sm" disabled={c.developmentPoints < TRAIN_COST || r[k] >= 99} onClick={() => update((s) => { train(s, k); })}>+1</button>
             </div>))}
         </section>
-        <ContractPanel season={season} update={update} />
-        <PaddockNews season={season} />
         <StatusPanel season={season} teams={teams} drivers={drivers} />
         <RdPanel season={season} update={update} />
         {season.offseason && season.offseason.report.length > 0 && (
