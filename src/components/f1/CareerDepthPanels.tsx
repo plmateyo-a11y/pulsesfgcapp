@@ -77,7 +77,7 @@ export function RdPanel({ season, update }: { season: Season; update: Update }) 
   const round = Math.max(1, season.races.filter((r) => r.status === "completed").length);
   const teamId = lineup(season, round).find((x) => x.driverId === c.driverId)?.teamId;
   const td = teamId ? tdRecommendation(season, teamId, round) : null;
-  const mine = (season.upgrades ?? []).filter((u) => u.teamId === teamId && (!u.driverId || u.driverId === c.driverId)).slice(-4).reverse();
+  const mine = (season.upgrades ?? []).filter((u, _, all) => u.teamId === teamId && (u.driverId === c.driverId || (!u.driverId && !all.some((x) => x.driverId === c.driverId && x.teamId === u.teamId && x.name === u.name)))).slice(-4).reverse();
   return (
     <section className="panel grid content-start gap-3 p-4 text-sm">
       <div className="flex items-center justify-between"><div className="eyebrow">Team R&amp;D · vote on the next package</div><span className="num text-xs text-muted-foreground">{d.rd.delivered} delivered</span></div>

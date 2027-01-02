@@ -140,6 +140,18 @@ export interface CareerWeekendDecision {
   prepApplied?: boolean;
 }
 
+export interface Contract {
+  teamId: string;
+  /** Seasons left, including the current one. */
+  seasons: number;
+  /** Yearly salary in millions. */
+  salary: number;
+  role: TeamStatus;
+  /** Championship position (or better) the team expects. */
+  target: number;
+}
+export interface ContractOffer extends Contract { id: string; round: number; expires: number; negotiated?: boolean; underContract?: boolean }
+
 export interface DriverCareer {
   id: string;
   driverId: string;
@@ -165,6 +177,18 @@ export interface DriverCareer {
   rd?: RdState;
   /** Press conference waiting for an answer after the last race. */
   press?: PressPending | null;
+  contract?: Contract;
+  /** Open offers for next season. */
+  offers?: ContractOffer[];
+  /** Deal signed during the season; takes effect next season. */
+  preSigned?: ContractOffer | null;
+  /** Salary banked in finished seasons, in millions. */
+  earnings?: number;
+  news?: { round: number; text: string }[];
+  /** Races whose career consequences have been applied, so each counts exactly once. */
+  processed?: string[];
+  /** One AI mid-season seat swap per season at most. */
+  swapDone?: boolean;
 }
 export type TeamStatus = "n1" | "equal" | "n2";
 export type RdFocus = "aero" | "engine" | "reliability";

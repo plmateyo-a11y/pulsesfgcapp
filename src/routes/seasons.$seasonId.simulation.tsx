@@ -16,6 +16,8 @@ import { RaceViewer } from "@/components/f1/RaceViewer";
 import { AiStats, CarModePicker } from "@/components/f1/AiStats";
 import { Button } from "@/components/ui/button";
 
+import { syncCareer } from "@/lib/f1/driverMode";
+
 export const Route = createFileRoute("/seasons/$seasonId/simulation")({
   head: () => ({ meta: [{ title: "Simulation — F1 Season Studio" }, { name: "description", content: "Performance ratings, race weekend and full-season simulation." }, { property: "og:title", content: "Simulation — F1 Season Studio" }, { property: "og:description", content: "Performance ratings, race weekend and full-season simulation." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: SimulationPage,
@@ -96,7 +98,7 @@ function Weekend({ season, st, setSt }: { season: Season; st: SimSettings; setSt
   const run = (parts: { quali?: boolean; race?: boolean }) => {
     if (!lineup(season, round).length) return alert("No drivers are entered for this round.");
     let res: ReturnType<typeof simulateWeekend> = null;
-    save(season.id, (s) => { const r = s.races.find((x) => x.id === race.id)!; res = simulateWeekend(s, r, c, st, parts); });
+    save(season.id, (s) => { syncCareer(s); const r = s.races.find((x) => x.id === race.id)!; res = simulateWeekend(s, r, c, st, parts); syncCareer(s); });
     setLast(parts);
     const out = res as ReturnType<typeof simulateWeekend>;
     const rr = out?.r;
@@ -218,7 +220,7 @@ function SeasonSim({ season, st, setSt }: { season: Season; st: SimSettings; set
     for (let i = 0; i < ids.length; i++) {
       const name = season.races.find((r) => r.id === ids[i])?.name ?? "";
       setProgress({ done: i, total: ids.length, name });
-      save(season.id, (s) => { const r = s.races.find((x) => x.id === ids[i])!; simulateWeekend(s, r, randomConditions(defaultConditions(r)), st); });
+      save(season.id, (s) => { syncCareer(s); const r = s.races.find((x) => x.id === ids[i])!; simulateWeekend(s, r, randomConditions(defaultConditions(r)), st);  syncCareer(s); });
       await new Promise((r) => setTimeout(r, 120));
     }
     setProgress(null);
