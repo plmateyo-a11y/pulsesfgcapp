@@ -132,6 +132,22 @@ export type CareerPrep = "train" | "sponsor" | "rest";
 export type QualiApproach = "balanced" | "attack" | "safe";
 export type RaceApproach = "balanced" | "attack" | "defend" | "conserve";
 export type TrainingAttribute = "qualiPace" | "racePace" | "consistency" | "overtaking" | "tires" | "wet" | "starts";
+export type DevelopmentAttribute = TrainingAttribute | "defending" | "feedback";
+export type DevelopmentActivity = "simulator" | "physical" | "racecraft" | "qualifying" | "technical" | "mental";
+export interface DevelopmentSnapshot {
+  year: number; season: number; round: number; age: number; ability: number;
+  ratings: Record<DevelopmentAttribute, number>; form: number;
+}
+export interface CareerSeasonRecord {
+  year: number; season: number; starts: number; points: number; wins: number; podiums: number; position: number;
+}
+export interface CareerDevelopment {
+  version: 1; age: number; ageEstimated: boolean; talent: number; potential: number; rate: number;
+  ceilings: Record<DevelopmentAttribute, number>; speeds: Record<DevelopmentAttribute, number>;
+  confidence: number; form: number; experience: number; starts: number; feedback: number;
+  processed: string[]; trainingFor: string | null; milestones: string[];
+  history: DevelopmentSnapshot[]; seasons: CareerSeasonRecord[];
+}
 
 export interface CareerWeekendDecision {
   prep: CareerPrep;
@@ -150,6 +166,8 @@ export interface DriverCareer {
   morale: number;
   fitness: number;
   developmentPoints: number;
+  /** Legacy points retained for backup compatibility, no longer spendable. */
+  development?: CareerDevelopment;
   weekend: Record<string, CareerWeekendDecision>;
   log: string[];
   /** 0–100: how the garage feels about you. Drives R&D yield. */

@@ -34,15 +34,16 @@ describe("driver career mode", () => {
     expect(atk.qualiPace).toBeGreaterThan(safe.qualiPace);
     expect(atk.mistakeRate).toBeGreaterThan(safe.mistakeRate);
   });
-  it("weekend boosts are temporary; training is permanent and costs points", () => {
+  it("weekend boosts are temporary; practice is gradual and limited per weekend", () => {
     const { s } = setup();
     const base = driverR(s, "alo").qualiPace;
     playWeekend(s, { prep: "train", qualifying: "attack", race: "balanced" });
-    expect(driverR(s, "alo").qualiPace).toBe(base);
+    expect(driverR(s, "alo").qualiPace - base).toBeLessThan(0.2);
     const pts = s.driverMode!.developmentPoints;
     expect(train(s, "qualiPace")).toBe(true);
-    expect(driverR(s, "alo").qualiPace).toBe(Math.min(99, base + 1));
-    expect(s.driverMode!.developmentPoints).toBe(pts - 3);
+    expect(driverR(s, "alo").qualiPace - base).toBeLessThan(0.3);
+    expect(train(s, "qualiPace")).toBe(false);
+    expect(s.driverMode!.developmentPoints).toBe(pts);
   });
   it("finishing a season creates the next one with a new contract", () => {
     const { s } = setup();

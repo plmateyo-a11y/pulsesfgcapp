@@ -5,6 +5,7 @@ import { build2006, SEED_DRIVERS, SEED_TEAMS, SEED_TEMPLATES } from "./seed";
 import { uid } from "./format";
 import { isValidSeason } from "./aiPreset";
 import { LIBRARY, buildTemplate } from "./library";
+import { ensureDevelopment } from "./careerDevelopment";
 
 interface StudioState {
   drivers: Record<string, Driver>;
@@ -74,9 +75,15 @@ export const useStudio = create<StudioState>()(
       deleteTemplate: (id) => set((st) => ({ templates: st.templates.filter((t) => t.id !== id) })),
       repair: () => {
         const st = get();
-        const seasons = st.seasons.filter(isValidSeason);
+        const seasons = st.seasons.filter(isValidSeason).map((s) => {
+          if (!s.driverMode || s.driverMode.development) return s;
+          const copy = structuredClone(s);
+          const born = Number(st.drivers[s.driverMode.driverId]?.dob?.slice(0, 4));
+          ensureDevelopment(copy, born > 1900 ? s.year - born : undefined, st.seasons, !(born > 1900));
+          return copy;
+        });
         const drivers = { ...st.drivers }, teams = { ...st.teams };
-        let changed = seasons.length !== st.seasons.length;
+        let changed = seasons.length !== st.seasons.length || seasons.some((s, i) => s !== st.seasons[i]);
         for (const s of seasons) {
           const missT = [...s.teamIds, ...s.entries.map((e) => e.teamId)].filter((id): id is string => !!id && !teams[id]);
           const missD = s.entries.map((e) => e.driverId).filter((id) => !drivers[id]);

@@ -2,7 +2,9 @@
 - [x] Add reference-inspired season poster with uploaded photos, selectable silhouettes and team artwork; verified preview, mobile and SVG/PNG exports
 - [x] Add detailed cross-season Career history tab to every driver profile
 - [x] Add multi-season driver career mode with existing/custom drivers, weekend decisions, development and contract moves
-- [ ] Verify driver career progression and profile history in tests and the preview
+- [ ] Redesign career development: safe migration, potential/age/ceilings, form, limited training and milestones
+- [ ] Add development overview, progression graph and season/attribute history
+- [ ] Verify career development rules, long-term balance and preview flow
 - [x] Recalibrate existing simulation pace, lap/tyre calculations, traffic, pits and events; validate with a seeded 50-race report and existing UI
 - [x] AI stats prompt, JSON import/export and safe season-backup validation
 - [x] Live delta-to-pole car performance presets and weekend-by-weekend rankings

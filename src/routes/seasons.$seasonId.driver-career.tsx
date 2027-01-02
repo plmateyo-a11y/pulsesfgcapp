@@ -5,11 +5,11 @@ import { useStudio } from "@/lib/f1/store";
 import { PageTitle } from "@/components/f1/bits";
 import { computeSeason, lineup } from "@/lib/f1/compute";
 import { uid } from "@/lib/f1/format";
-import { driverR } from "@/lib/f1/sim";
-import { TRAIN_COST, careerSeasonCopy, contractOffers, nextRace, playWeekend, startCareer, train } from "@/lib/f1/driverMode";
-import { advanceSeason, hasHistoricalNext } from "@/lib/f1/progression";
+import { careerSeasonCopy, contractOffers, nextRace, playWeekend, startCareer } from "@/lib/f1/driverMode";
+import { advanceSeason, estimateAge, hasHistoricalNext } from "@/lib/f1/progression";
 import { PressPanel, RdPanel, StatusPanel } from "@/components/f1/CareerDepthPanels";
-import type { CareerWeekendDecision, TrainingAttribute } from "@/lib/f1/types";
+import { DriverDevelopmentPanel } from "@/components/f1/DriverDevelopmentPanel";
+import type { CareerWeekendDecision } from "@/lib/f1/types";
 
 export const Route = createFileRoute("/seasons/$seasonId/driver-career")({
   head: () => ({
@@ -18,12 +18,12 @@ export const Route = createFileRoute("/seasons/$seasonId/driver-career")({
       { name: "description", content: "Play a multi-season driver career with weekend decisions, training and contracts." },
       { property: "og:title", content: "Driver career — F1 Season Studio" },
       { property: "og:description", content: "Play a multi-season driver career with weekend decisions, training and contracts." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: DriverCareerPage,
 });
-
-const ATTRS: [TrainingAttribute, string][] = [["qualiPace", "Qualifying"], ["racePace", "Race pace"], ["consistency", "Consistency"], ["overtaking", "Overtaking"], ["tires", "Tyres"], ["wet", "Wet"], ["starts", "Starts"]];
 
 function Choice<T extends string>({ label, value, set, opts }: { label: string; value: T; set: (v: T) => void; opts: [T, string, string][] }) {
   return (
@@ -51,6 +51,7 @@ function DriverCareerPage() {
   const [nat, setNat] = useState("GB");
   const [teamId, setTeamId] = useState("");
   const [length, setLength] = useState(5);
+  const [rookieAge, setRookieAge] = useState(18);
   const [dec, setDec] = useState<CareerWeekendDecision>({ prep: "train", qualifying: "balanced", race: "balanced" });
   const [last, setLast] = useState<string>("");
   if (!season || !stats) return null;
@@ -64,10 +65,12 @@ function DriverCareerPage() {
       let id = driverId;
       if (mode === "custom") {
         id = uid();
-        upsertDriver({ id, name: name.trim(), code: name.trim().slice(-3).toUpperCase(), nationality: nat.toUpperCase().slice(0, 2), number: 50, dob: "", bio: "Career mode rookie" });
+        upsertDriver({ id, name: name.trim(), code: name.trim().slice(-3).toUpperCase(), nationality: nat.toUpperCase().slice(0, 2), number: 50, dob: `${season.year - rookieAge}-01-01`, bio: "Career mode rookie" });
       }
       const s = careerSeasonCopy(season, `Career: ${mode === "custom" ? name.trim() : drivers[id]?.name} · S1`);
-      startCareer(s, id, teamId, length, mode === "custom" ? 76 : undefined);
+      const age = mode === "custom" ? rookieAge : estimateAge(drivers[id], id, season.year, new Map());
+      startCareer(s, id, teamId, length, mode === "custom" ? 76 : undefined, age);
+      s.driverMode!.development!.ageEstimated = mode === "existing" && !drivers[id]?.dob;
       addSeason(s);
       navigate({ to: "/seasons/$seasonId/driver-career", params: { seasonId: s.id } });
     };
@@ -91,12 +94,13 @@ function DriverCareerPage() {
               <input className="field" placeholder="Nat." value={nat} maxLength={2} onChange={(e) => setNat(e.target.value)} />
             </div>
           )}
+          {mode === "custom" && <label className="grid gap-1"><span className="eyebrow">Starting age: {rookieAge}</span><input aria-label="Starting age" type="range" min={16} max={30} value={rookieAge} onChange={(e) => setRookieAge(+e.target.value)} /></label>}
           <select className="field" value={teamId} onChange={(e) => setTeamId(e.target.value)}>
             <option value="">Choose team…</option>
             {teamIds.map((id) => <option key={id} value={id}>{teams[id]?.name ?? id}</option>)}
           </select>
           <label className="grid gap-1"><span className="eyebrow">Career length: {length} season{length > 1 ? "s" : ""}</span>
-            <input type="range" min={1} max={15} value={length} onChange={(e) => setLength(+e.target.value)} />
+            <input aria-label="Career length" type="range" min={1} max={20} value={length} onChange={(e) => setLength(+e.target.value)} />
           </label>
           <button className="btn btn-primary justify-center" disabled={!ok} onClick={start}>Start career</button>
         </div>
@@ -110,7 +114,6 @@ function DriverCareerPage() {
   const myTeam = lineup(season, round).find((x) => x.driverId === c.driverId)?.teamId ?? null;
   const pos = stats.driverStandings.findIndex((x) => x.id === c.driverId) + 1;
   const d = stats.drivers[c.driverId];
-  const r = driverR(season, c.driverId);
   const done = !race;
   const offers = done ? contractOffers(season, c.reputation, c.interest, c.marketValue) : [];
   const finalSeason = c.seasonNumber >= c.totalSeasons;
@@ -136,11 +139,12 @@ function DriverCareerPage() {
           <div key={l} className="panel p-3"><div className="eyebrow">{l}</div><div className="num truncate text-xl">{v}</div></div>))}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
+        <DriverDevelopmentPanel season={season} update={update} />
         <PressPanel season={season} update={update} />
         {!done ? (
           <section className="panel grid content-start gap-3 p-4 text-sm">
             <div className="eyebrow">Round {round} · {race.name}</div>
-            <Choice label="Week before the race" value={dec.prep} set={(prep) => setDec({ ...dec, prep })} opts={[["train", "Simulator & gym", "+3 development, −fitness"], ["sponsor", "Sponsor event", "+reputation"], ["rest", "Rest", "+fitness, +morale"]]} />
+            <Choice label="Week before the race" value={dec.prep} set={(prep) => setDec({ ...dec, prep })} opts={[["train", "Simulator & gym", "Use unused training session, −fitness"], ["sponsor", "Sponsor event", "+reputation"], ["rest", "Rest", "+fitness, +morale"]]} />
             <Choice label="Qualifying" value={dec.qualifying} set={(qualifying) => setDec({ ...dec, qualifying })} opts={[["balanced", "Balanced", "Normal lap"], ["attack", "Push to the limit", "Faster, riskier"], ["safe", "Bank a lap", "Slower, fewer mistakes"]]} />
             <Choice label="Race plan" value={dec.race} set={(rp) => setDec({ ...dec, race: rp })} opts={[["balanced", "Balanced", "Standard race"], ["attack", "Attack", "More pace, more risk, tyre wear"], ["defend", "Defend position", "Harder to pass"], ["conserve", "Conserve car & tyres", "Fewer mistakes, less pace"]]} />
             <button className="btn btn-primary justify-center" onClick={play}>Race weekend →</button>
@@ -159,14 +163,6 @@ function DriverCareerPage() {
             </>}
           </section>
         )}
-        <section className="panel grid content-start gap-2 p-4 text-sm">
-          <div className="eyebrow">Training — {c.developmentPoints} points ({TRAIN_COST} per upgrade)</div>
-          {ATTRS.map(([k, l]) => (
-            <div key={k} className="flex items-center justify-between gap-2 border-t pt-2">
-              <span>{l} <span className="num text-muted-foreground">{Math.round(r[k])}</span></span>
-              <button className="btn btn-sm" disabled={c.developmentPoints < TRAIN_COST || r[k] >= 99} onClick={() => update((s) => { train(s, k); })}>+1</button>
-            </div>))}
-        </section>
         <StatusPanel season={season} teams={teams} drivers={drivers} />
         <RdPanel season={season} update={update} />
         {season.offseason && season.offseason.report.length > 0 && (

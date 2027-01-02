@@ -283,7 +283,7 @@ export function afterCareerRace(s: Season, o: RaceOutcome, rng: Rng = Math.rando
 
   // R&D: tokens flow into the focus the vote decides.
   if (o.teamId) {
-    const tokens = tokensFor(o.teamBest, c.teamMorale);
+    const tokens = +(tokensFor(o.teamBest, c.teamMorale) * (c.development ? 0.85 + c.development.feedback / 300 : 1)).toFixed(2);
     d.rd.lastTokens = tokens;
     const td = tdRecommendation(s, o.teamId, o.round);
     const focus = rng() < VOTE_WEIGHT[next] ? d.rd.focus : td;
